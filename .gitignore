@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+*.local
+.DS_Store
+
+# Persönliche Daten – nie committen
+personal.json
+**/personal.json
+docs/spec.private.md
