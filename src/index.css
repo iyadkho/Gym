@@ -2,7 +2,7 @@
 
 /* THRIVIN-Palette (aus dem THRIVIN-Design übernommen) */
 @theme {
-  --color-base: #232826;
+  --color-canvas: #232826;
   --color-surface: #2b312e;
   --color-raised: #343b37;
   --color-line: #3d4642;
@@ -24,7 +24,7 @@ body,
 
 body {
   margin: 0;
-  background: var(--color-base);
+  background: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
