@@ -1,0 +1,494 @@
+{
+  "version": 1,
+  "description": "Torso/Limbs-Split, 4 Einheiten, 72 Arbeitssätze pro Woche (docs/spec.md, Startdaten: Trainingsplan)",
+  "exercises": [
+    {
+      "id": "ex-klimmzuege-unterstuetzt",
+      "name": "Klimmzüge unterstützt",
+      "muscleGroup": "Rücken",
+      "repMin": 6,
+      "repMax": 10,
+      "restSeconds": 180,
+      "assisted": true
+    },
+    {
+      "id": "ex-brustgestuetztes-rudern",
+      "name": "Brustgestütztes Rudern",
+      "muscleGroup": "Rücken",
+      "repMin": 6,
+      "repMax": 10,
+      "restSeconds": 180,
+      "assisted": false
+    },
+    {
+      "id": "ex-schraegbank-brustpresse",
+      "name": "Schrägbank-Brustpresse",
+      "muscleGroup": "Brust",
+      "repMin": 6,
+      "repMax": 10,
+      "restSeconds": 180,
+      "assisted": false
+    },
+    {
+      "id": "ex-einarmiges-lat-rudern",
+      "name": "Einarmiges Lat-Rudern",
+      "muscleGroup": "Rücken",
+      "repMin": 6,
+      "repMax": 10,
+      "restSeconds": 120,
+      "assisted": false
+    },
+    {
+      "id": "ex-schulterdruecken-maschine",
+      "name": "Schulterdrücken Maschine",
+      "muscleGroup": "Vordere Schulter",
+      "repMin": 6,
+      "repMax": 10,
+      "restSeconds": 180,
+      "assisted": false
+    },
+    {
+      "id": "ex-butterfly",
+      "name": "Butterfly",
+      "muscleGroup": "Brust",
+      "repMin": 6,
+      "repMax": 10,
+      "restSeconds": 120,
+      "assisted": false
+    },
+    {
+      "id": "ex-seitheben-am-kabel",
+      "name": "Seitheben am Kabel",
+      "muscleGroup": "Seitliche Schulter",
+      "repMin": 8,
+      "repMax": 12,
+      "restSeconds": 120,
+      "assisted": false
+    },
+    {
+      "id": "ex-reverse-butterfly",
+      "name": "Reverse Butterfly",
+      "muscleGroup": "Hintere Schulter",
+      "repMin": 8,
+      "repMax": 12,
+      "restSeconds": 120,
+      "assisted": false
+    },
+    {
+      "id": "ex-preacher-curls",
+      "name": "Preacher Curls",
+      "muscleGroup": "Bizeps",
+      "repMin": 6,
+      "repMax": 10,
+      "restSeconds": 120,
+      "assisted": false
+    },
+    {
+      "id": "ex-overhead-triceps-extension",
+      "name": "Overhead Triceps Extension",
+      "muscleGroup": "Trizeps",
+      "repMin": 6,
+      "repMax": 10,
+      "restSeconds": 120,
+      "assisted": false
+    },
+    {
+      "id": "ex-beinpresse",
+      "name": "Beinpresse",
+      "muscleGroup": "Quadrizeps",
+      "repMin": 6,
+      "repMax": 10,
+      "restSeconds": 180,
+      "assisted": false
+    },
+    {
+      "id": "ex-hammercurls-am-kabel",
+      "name": "Hammercurls am Kabel",
+      "muscleGroup": "Bizeps",
+      "repMin": 6,
+      "repMax": 10,
+      "restSeconds": 120,
+      "assisted": false
+    },
+    {
+      "id": "ex-triceps-pushdown",
+      "name": "Triceps Pushdown",
+      "muscleGroup": "Trizeps",
+      "repMin": 6,
+      "repMax": 10,
+      "restSeconds": 120,
+      "assisted": false
+    },
+    {
+      "id": "ex-beinbeuger-sitzend",
+      "name": "Beinbeuger sitzend",
+      "muscleGroup": "Beinbeuger",
+      "repMin": 6,
+      "repMax": 10,
+      "restSeconds": 120,
+      "assisted": false
+    },
+    {
+      "id": "ex-beinstrecker",
+      "name": "Beinstrecker",
+      "muscleGroup": "Quadrizeps",
+      "repMin": 8,
+      "repMax": 12,
+      "restSeconds": 120,
+      "assisted": false
+    },
+    {
+      "id": "ex-wrist-curls",
+      "name": "Wrist Curls",
+      "muscleGroup": "Unterarme",
+      "repMin": 8,
+      "repMax": 12,
+      "restSeconds": 120,
+      "assisted": false
+    },
+    {
+      "id": "ex-reverse-wrist-curls",
+      "name": "Reverse Wrist Curls",
+      "muscleGroup": "Unterarme",
+      "repMin": 8,
+      "repMax": 12,
+      "restSeconds": 120,
+      "assisted": false
+    },
+    {
+      "id": "ex-cable-crunches",
+      "name": "Cable Crunches",
+      "muscleGroup": "Bauch",
+      "repMin": 8,
+      "repMax": 10,
+      "restSeconds": 120,
+      "assisted": false
+    },
+    {
+      "id": "ex-latzug-neutralgriff",
+      "name": "Latzug Neutralgriff",
+      "muscleGroup": "Rücken",
+      "repMin": 6,
+      "repMax": 10,
+      "restSeconds": 180,
+      "assisted": false
+    },
+    {
+      "id": "ex-kabelrudern",
+      "name": "Kabelrudern",
+      "muscleGroup": "Rücken",
+      "repMin": 6,
+      "repMax": 10,
+      "restSeconds": 180,
+      "assisted": false
+    },
+    {
+      "id": "ex-seitheben-maschine",
+      "name": "Seitheben Maschine",
+      "muscleGroup": "Seitliche Schulter",
+      "repMin": 8,
+      "repMax": 12,
+      "restSeconds": 120,
+      "assisted": false
+    },
+    {
+      "id": "ex-shrugs",
+      "name": "Shrugs",
+      "muscleGroup": "Trapez",
+      "repMin": 8,
+      "repMax": 10,
+      "restSeconds": 120,
+      "assisted": false
+    },
+    {
+      "id": "ex-dips-unterstuetzt",
+      "name": "Dips unterstützt",
+      "muscleGroup": "Trizeps",
+      "repMin": 6,
+      "repMax": 10,
+      "restSeconds": 180,
+      "assisted": true
+    },
+    {
+      "id": "ex-bayesian-cable-curls",
+      "name": "Bayesian Cable Curls",
+      "muscleGroup": "Bizeps",
+      "repMin": 6,
+      "repMax": 10,
+      "restSeconds": 120,
+      "assisted": false
+    }
+  ],
+  "planDays": [
+    {
+      "id": "pd-mo-torso-a",
+      "name": "Torso A",
+      "weekday": 1,
+      "focus": "Torso",
+      "items": [
+        {
+          "id": "pi-mo-1",
+          "exerciseId": "ex-klimmzuege-unterstuetzt",
+          "order": 1,
+          "sets": 2,
+          "supersetGroup": null
+        },
+        {
+          "id": "pi-mo-2",
+          "exerciseId": "ex-brustgestuetztes-rudern",
+          "order": 2,
+          "sets": 2,
+          "supersetGroup": null
+        },
+        {
+          "id": "pi-mo-3",
+          "exerciseId": "ex-schraegbank-brustpresse",
+          "order": 3,
+          "sets": 2,
+          "supersetGroup": null
+        },
+        {
+          "id": "pi-mo-4",
+          "exerciseId": "ex-einarmiges-lat-rudern",
+          "order": 4,
+          "sets": 2,
+          "supersetGroup": null
+        },
+        {
+          "id": "pi-mo-5",
+          "exerciseId": "ex-schulterdruecken-maschine",
+          "order": 5,
+          "sets": 2,
+          "supersetGroup": null
+        },
+        {
+          "id": "pi-mo-6",
+          "exerciseId": "ex-butterfly",
+          "order": 6,
+          "sets": 2,
+          "supersetGroup": null
+        },
+        {
+          "id": "pi-mo-7",
+          "exerciseId": "ex-seitheben-am-kabel",
+          "order": 7,
+          "sets": 3,
+          "supersetGroup": null
+        },
+        {
+          "id": "pi-mo-8",
+          "exerciseId": "ex-reverse-butterfly",
+          "order": 8,
+          "sets": 2,
+          "supersetGroup": null
+        }
+      ]
+    },
+    {
+      "id": "pd-di-limbs-a",
+      "name": "Limbs A",
+      "weekday": 2,
+      "focus": "Limbs",
+      "items": [
+        {
+          "id": "pi-di-1a",
+          "exerciseId": "ex-preacher-curls",
+          "order": 1,
+          "sets": 2,
+          "supersetGroup": "1"
+        },
+        {
+          "id": "pi-di-1b",
+          "exerciseId": "ex-overhead-triceps-extension",
+          "order": 2,
+          "sets": 2,
+          "supersetGroup": "1"
+        },
+        {
+          "id": "pi-di-2",
+          "exerciseId": "ex-beinpresse",
+          "order": 3,
+          "sets": 2,
+          "supersetGroup": null
+        },
+        {
+          "id": "pi-di-3a",
+          "exerciseId": "ex-hammercurls-am-kabel",
+          "order": 4,
+          "sets": 2,
+          "supersetGroup": "3"
+        },
+        {
+          "id": "pi-di-3b",
+          "exerciseId": "ex-triceps-pushdown",
+          "order": 5,
+          "sets": 2,
+          "supersetGroup": "3"
+        },
+        {
+          "id": "pi-di-4",
+          "exerciseId": "ex-beinbeuger-sitzend",
+          "order": 6,
+          "sets": 3,
+          "supersetGroup": null
+        },
+        {
+          "id": "pi-di-5",
+          "exerciseId": "ex-beinstrecker",
+          "order": 7,
+          "sets": 2,
+          "supersetGroup": null
+        },
+        {
+          "id": "pi-di-6a",
+          "exerciseId": "ex-wrist-curls",
+          "order": 8,
+          "sets": 2,
+          "supersetGroup": "6"
+        },
+        {
+          "id": "pi-di-6b",
+          "exerciseId": "ex-reverse-wrist-curls",
+          "order": 9,
+          "sets": 2,
+          "supersetGroup": "6"
+        },
+        {
+          "id": "pi-di-7",
+          "exerciseId": "ex-cable-crunches",
+          "order": 10,
+          "sets": 2,
+          "supersetGroup": null
+        }
+      ]
+    },
+    {
+      "id": "pd-do-torso-b",
+      "name": "Torso B",
+      "weekday": 4,
+      "focus": "Torso",
+      "items": [
+        {
+          "id": "pi-do-1",
+          "exerciseId": "ex-brustgestuetztes-rudern",
+          "order": 1,
+          "sets": 2,
+          "supersetGroup": null
+        },
+        {
+          "id": "pi-do-2",
+          "exerciseId": "ex-latzug-neutralgriff",
+          "order": 2,
+          "sets": 2,
+          "supersetGroup": null
+        },
+        {
+          "id": "pi-do-3",
+          "exerciseId": "ex-schraegbank-brustpresse",
+          "order": 3,
+          "sets": 2,
+          "supersetGroup": null
+        },
+        {
+          "id": "pi-do-4",
+          "exerciseId": "ex-kabelrudern",
+          "order": 4,
+          "sets": 2,
+          "supersetGroup": null
+        },
+        {
+          "id": "pi-do-5",
+          "exerciseId": "ex-butterfly",
+          "order": 5,
+          "sets": 2,
+          "supersetGroup": null
+        },
+        {
+          "id": "pi-do-6",
+          "exerciseId": "ex-seitheben-maschine",
+          "order": 6,
+          "sets": 3,
+          "supersetGroup": null
+        },
+        {
+          "id": "pi-do-7",
+          "exerciseId": "ex-reverse-butterfly",
+          "order": 7,
+          "sets": 2,
+          "supersetGroup": null
+        },
+        {
+          "id": "pi-do-8",
+          "exerciseId": "ex-shrugs",
+          "order": 8,
+          "sets": 2,
+          "supersetGroup": null
+        }
+      ]
+    },
+    {
+      "id": "pd-fr-limbs-b",
+      "name": "Limbs B",
+      "weekday": 5,
+      "focus": "Limbs",
+      "items": [
+        {
+          "id": "pi-fr-1",
+          "exerciseId": "ex-dips-unterstuetzt",
+          "order": 1,
+          "sets": 2,
+          "supersetGroup": null
+        },
+        {
+          "id": "pi-fr-2",
+          "exerciseId": "ex-bayesian-cable-curls",
+          "order": 2,
+          "sets": 2,
+          "supersetGroup": null
+        },
+        {
+          "id": "pi-fr-3",
+          "exerciseId": "ex-beinpresse",
+          "order": 3,
+          "sets": 2,
+          "supersetGroup": null
+        },
+        {
+          "id": "pi-fr-4",
+          "exerciseId": "ex-overhead-triceps-extension",
+          "order": 4,
+          "sets": 2,
+          "supersetGroup": null
+        },
+        {
+          "id": "pi-fr-5",
+          "exerciseId": "ex-hammercurls-am-kabel",
+          "order": 5,
+          "sets": 2,
+          "supersetGroup": null
+        },
+        {
+          "id": "pi-fr-6",
+          "exerciseId": "ex-beinbeuger-sitzend",
+          "order": 6,
+          "sets": 3,
+          "supersetGroup": null
+        },
+        {
+          "id": "pi-fr-7",
+          "exerciseId": "ex-beinstrecker",
+          "order": 7,
+          "sets": 2,
+          "supersetGroup": null
+        },
+        {
+          "id": "pi-fr-8",
+          "exerciseId": "ex-cable-crunches",
+          "order": 8,
+          "sets": 2,
+          "supersetGroup": null
+        }
+      ]
+    }
+  ]
+}
