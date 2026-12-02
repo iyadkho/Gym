@@ -3,6 +3,7 @@
 // 4. Neustart: Daten noch da  5. Export  6. Export in leerer App einspielen  7. personal.json-Import
 //
 // Voraussetzung: `npm run build`. Start: `npm run e2e`.
+// Gegen die Live-App: `E2E_URL=https://iyadkho.github.io/Gym/ npm run e2e`.
 // Playwright ist im Cloud-Container vorinstalliert (nicht in package.json).
 
 import { spawn } from 'node:child_process';
@@ -15,7 +16,7 @@ const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
 
 const PORT = 4179;
-const URL = `http://localhost:${PORT}/Gym/`;
+const URL = process.env.E2E_URL ?? `http://localhost:${PORT}/Gym/`;
 const tmp = mkdtempSync(join(tmpdir(), 'visiongym-e2e-'));
 
 function assert(cond, msg) {
@@ -34,10 +35,10 @@ async function waitForServer() {
   throw new Error('Preview-Server startet nicht');
 }
 
-const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
+const server = process.env.E2E_URL ? null : spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
 let browser;
 try {
-  await waitForServer();
+  if (!process.env.E2E_URL) await waitForServer();
   browser = await chromium.launch();
   const contextOptions = { ...devices['iPhone 13'], timezoneId: 'Europe/Zurich', locale: 'de-CH', acceptDownloads: true };
 
@@ -135,5 +136,5 @@ try {
   console.log('\nAbnahmetest Phase 1: bestanden');
 } finally {
   await browser?.close();
-  server.kill();
+  server?.kill();
 }
