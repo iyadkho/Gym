@@ -135,9 +135,11 @@ Jede Phase endet mit Tests für die Logik und einem Test auf dem iPhone. Die nä
    - Abnahme: Nach zwei geloggten Wochen stimmen alle Zahlen mit einer Handrechnung überein.
 3. **Habits.** Anlegen und bearbeiten, Abhaken auf dem Heute-Screen, Wochenquote, Streaks, Wochen-Check-in.
    - Abnahme: Ein neuer Habit lässt sich ohne Code-Änderung anlegen und erscheint am richtigen Tag.
-4. **Ziele.** Ziele mit Messungen, Fortschrittsformel, Jahresansicht 2027 bis 2030, Quartals-Review.
+4. **Routinen, Journal und 1%-Methode** (ergänzt am 2.12.2026). Morgen- und Abendroutine mit Phasen und Einführungsstufen, Daily Habit Score, Morning- und Evening-Journal mit Tagesbewertung, Personal Code, Daily Courage Challenge, Adhkar mit Zählern, Kalenderdatei (.ics). Habits nach der 1%-Methode (James Clear): Identität und Stimmen, Auslöser und Tageszeit, Zwei-Minuten-Version, "nie zweimal aussetzen", Goldlöckchen-Vorschläge, Monatskalender, sofortiges Feedback. Persönliche Inhalte kommen wie bisher über personal.json, nie ins Repo.
+   - Abnahme: Eine Morgen- und eine Abendroutine lassen sich im Flugmodus komplett abhaken, der Score stimmt mit der Handrechnung. Ein Journal vom Morgen erscheint abends zum Abhaken. Ein neuer Routinepunkt lässt sich ohne Code-Änderung anlegen.
+5. **Ziele.** Ziele mit Messungen, Fortschrittsformel, Jahresansicht 2027 bis 2030, Quartals-Review.
    - Abnahme: Ein sinkendes Ziel (Körperfett) zeigt den Fortschritt korrekt. Ein Ziel ohne Messung zeigt "noch keine Messung".
-5. **Motivation und Feinschliff.** Gamification mit XP, Level, Streaks und Abzeichen, Wochenrückblick am Sonntag, Backup-Erinnerung, einheitliches dunkles Design.
+6. **Motivation und Feinschliff.** Gamification mit XP, Level, Streaks und Abzeichen, Wochenrückblick am Sonntag, Backup-Erinnerung, einheitliches dunkles Design.
 
 ## Übergabe an Claude Code
 

@@ -2,6 +2,9 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { workoutRepo } from '../data/workoutRepo';
 import { HabitsScreen } from '../features/habits/HabitsScreen';
+import { AdhkarScreen } from '../features/routines/AdhkarScreen';
+import { JournalScreen } from '../features/routines/JournalScreen';
+import { RoutinesScreen } from '../features/routines/RoutinesScreen';
 import { PlanEditorScreen } from '../features/settings/PlanEditorScreen';
 import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { TodayScreen } from '../features/today/TodayScreen';
@@ -21,7 +24,8 @@ export function App() {
       <main>
         {tab === 'heute' && <TodayScreen />}
         {tab === 'training' && <TrainingScreen />}
-        {tab === 'habits' && <HabitsScreen />}
+        {tab === 'habits' &&
+          (sub === 'routinen' ? <RoutinesScreen /> : sub === 'journal' ? <JournalScreen /> : sub === 'adhkar' ? <AdhkarScreen /> : <HabitsScreen />)}
         {tab === 'dashboard' && (
           <Suspense fallback={<p className="p-6 text-muted">Dashboard wird geladen …</p>}>
             <DashboardScreen />

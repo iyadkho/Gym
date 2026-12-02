@@ -7,7 +7,10 @@ import { finishedPlanDayIdsInWeek, planDayLabel, suggestPlanDay, weekProgress } 
 import type { PlanDay } from '../../domain/types';
 import { Button, Card, Screen, SectionTitle, Segments } from '../../ui/components';
 import { IconCheck, IconSettings } from '../../ui/icons';
-import { useToday } from '../../ui/useToday';
+import { useDayPart, useToday } from '../../ui/useToday';
+import { partOrder } from '../habits/HabitsToday';
+import { TodayCode, TodayJournal, TodayRoutines } from '../routines/TodayRoutine';
+import type { ReactNode } from 'react';
 import { BodyWeightCard } from './BodyWeightCard';
 import { HabitsToday } from '../habits/HabitsToday';
 
@@ -19,6 +22,7 @@ const REASON_TITLE = {
 
 export function TodayScreen() {
   const today = useToday();
+  const part = useDayPart();
   const data = useLiveQuery(async () => {
     const [planDays, workouts, setsPerDay, active] = await Promise.all([
       planRepo.listPlanDays(),
@@ -57,8 +61,9 @@ export function TodayScreen() {
     </button>
   );
 
-  return (
-    <Screen title="Heute" subtitle={formatLongDate(today)} action={gear}>
+  // Blöcke nach Tageszeit; die aktuelle Tageszeit steht oben (1%-Methode: Gewohnheiten an Zeit und Ort knüpfen).
+  const trainingBlock = (
+    <>
       {active && activeDay ? (
         <Card className="border-accent/50">
           <SectionTitle>Laufende Einheit</SectionTitle>
@@ -103,7 +108,32 @@ export function TodayScreen() {
         <Segments done={progress.done} total={progress.planned} label={`${progress.done} von ${progress.planned} Einheiten`} />
       </Card>
 
-      <HabitsToday today={today} />
+    </>
+  );
+  const blocks: Record<'morning' | 'day' | 'evening', ReactNode> = {
+    morning: (
+      <>
+        <TodayRoutines today={today} timeOfDay="morning" />
+        <TodayCode today={today} />
+        <TodayJournal today={today} kind="morning" />
+      </>
+    ),
+    day: trainingBlock,
+    evening: (
+      <>
+        <TodayRoutines today={today} timeOfDay="evening" />
+        <TodayJournal today={today} kind="evening" />
+      </>
+    ),
+  };
+  const order = partOrder(part);
+
+  return (
+    <Screen title="Heute" subtitle={formatLongDate(today)} action={gear}>
+      {blocks[order[0]]}
+      <HabitsToday today={today} part={part} />
+      {blocks[order[1]]}
+      {blocks[order[2]]}
 
       <BodyWeightCard today={today} />
 

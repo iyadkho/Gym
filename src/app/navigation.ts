@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 
 export type Tab = 'heute' | 'training' | 'habits' | 'dashboard' | 'einstellungen';
-export type Sub = 'plan' | null;
+export type Sub = 'plan' | 'routinen' | 'journal' | 'adhkar' | null;
+
+const SUBS = ['plan', 'routinen', 'journal', 'adhkar'];
 
 const TABS: Tab[] = ['heute', 'training', 'habits', 'dashboard', 'einstellungen'];
 
@@ -14,7 +16,7 @@ function readHash(): Route {
   const [tab, sub] = window.location.hash.replace(/^#\/?/, '').split('/');
   return {
     tab: (TABS as string[]).includes(tab) ? (tab as Tab) : 'heute',
-    sub: sub === 'plan' ? 'plan' : null,
+    sub: SUBS.includes(sub) ? (sub as Sub) : null,
   };
 }
 

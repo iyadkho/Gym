@@ -124,7 +124,7 @@ export interface Balance {
   from: DateStr;
   /** Bisher erreicht (seit `from`). */
   actual: number;
-  /** Anteilig fällig bis einschliesslich heute. */
+  /** Anteilig fällig bis einschliesslich gestern. */
   expected: number;
   /** actual − expected: positiv = voraus. */
   diff: number;
@@ -142,7 +142,7 @@ export function expectedBetween(habit: Pick<H, 'period' | 'targetCount'>, from: 
 
 /**
  * Bilanz dieses Jahres: Gute und schwache Perioden gleichen sich aus.
- * Start = 1.1. bzw. später der Beginn des Habits. "Im Plan" innerhalb einer Toleranz
+ * Start = 1.1. bzw. später der Beginn des Habits. Soll bis gestern, Ist inklusive heute. "Im Plan" innerhalb einer Toleranz
  * (Anzahl: ±0,5 Einträge; Summe: ±5 % des Periodenziels).
  */
 export function habitBalance(habit: H, logs: HL[], workouts: WO[], today: DateStr): Balance {
@@ -151,7 +151,10 @@ export function habitBalance(habit: H, logs: HL[], workouts: WO[], today: DateSt
   const start = habitStartDate(habit, logs);
   const from = start > yearStart ? start : yearStart;
   const actual = amountBetween(habit, logs, workouts, from, today);
-  const expected = from <= today ? expectedBetween(habit, from, today) : 0;
+  // Soll nur bis gestern: Der heutige Tag ist noch nicht vorbei (sonst stündest du um 1 Uhr nachts schon im Rückstand).
+  // Was du heute schon erledigt hast, zählt im Ist sofort mit.
+  const yesterday = addDays(today, -1);
+  const expected = from <= yesterday ? expectedBetween(habit, from, yesterday) : 0;
   const yearTarget = expectedBetween(habit, from, `${year}-12-31`);
   const diff = actual - expected;
   const tolerance = habit.measure === 'sum' ? habit.targetCount * 0.05 : 0.5;

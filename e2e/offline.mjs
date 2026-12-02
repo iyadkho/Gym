@@ -3,6 +3,7 @@
 // 4. Neustart: Daten noch da  5. Export  6. Export in leerer App einspielen  7. personal.json-Import
 // 8. Körpergewicht  9. Bestleistungen  10. Steigerungshinweis, Variante  11. Dashboard  12. Plan-Editor
 // 13.–16. Habits: anlegen, am richtigen Tag, abhaken, Check-in, Bilanz, umbenennen, pausieren, Quote
+// 17.–22. Routinen (offline, Score), neuer Punkt, Journal Morgen→Abend, Adhkar, Personal Code, Mini-Version
 //
 // Voraussetzung: `npm run build`. Start: `npm run e2e`.
 // Gegen die Live-App: `E2E_URL=https://iyadkho.github.io/Gym/ npm run e2e`.
@@ -33,6 +34,11 @@ function weekdayShorts() {
   const idx = (d) => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Zurich', weekday: 'short' }).format(d));
   const now = new Date();
   return { today: names[idx(now)], tomorrow: names[idx(new Date(now.getTime() + 24 * 3600 * 1000))] };
+}
+
+/** Heutiges Datum in Europe/Zurich, 'JJJJ-MM-TT' (optional verschoben um `days`). */
+function zurichDate(days = 0) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Zurich' }).format(new Date(Date.now() + days * 86400000));
 }
 
 function assert(cond, msg) {
@@ -147,7 +153,7 @@ try {
   }));
   await openSettings(p2);
   await p2.getByTestId('import-input').setInputFiles(personalPath);
-  await p2.getByText('1 Habit und 1 Ziel importiert').waitFor();
+  await p2.getByText('personal.json importiert: 2 neu').waitFor();
   await p2.getByText('1 Einheit · 17 Sätze · 1 Habit · 1 Ziel').waitFor();
   assert(true, 'personal.json ergänzt Habits und Ziele, Trainingsdaten bleiben');
 
@@ -329,8 +335,127 @@ try {
   const q = await p2.getByTestId('habit-quota-avg').textContent();
   assert(/^\d+ %$/.test(q), `Habit-Quote angezeigt: ${q}`);
 
+  // ------------------------------------------------------------------ Phase 4
+  console.log('17. Routinen, Journal, Adhkar importieren (Beispieldatei, nicht deine echten Inhalte)');
+  const v2Path = join(tmp, 'personal-v2-beispiel.json');
+  const start = zurichDate(-7); // Woche 2 der Einführung
+  writeFileSync(v2Path, JSON.stringify({
+    kind: 'visiongym-personal', version: 2, goals: [],
+    habits: [{ id: 'habit-lesen-test', name: 'Lesetest', period: 'week', targetCount: 70, unit: 'Seiten', measure: 'sum', inputType: 'number',
+      weekdays: [1, 2, 3, 4, 5, 6, 7], timeOfDay: 'evening', identity: 'Ich bin ein Leser', miniVersion: '1 Seite lesen' }],
+    routines: [
+      { id: 'r-m', name: 'Morgenroutine', timeOfDay: 'morning', order: 1, startDate: start,
+        stages: [{ fromWeek: 1, start: '06:00', end: '06:45' }, { fromWeek: 2, start: '05:45', end: '06:30' }],
+        steps: [
+          { id: 's-m1', phase: 'Aktivierung', label: 'Aufstehen ohne Snooze', order: 1 },
+          { id: 's-m2', phase: 'Aktivierung', label: 'Wasser trinken', order: 2 },
+          { id: 's-m3', phase: 'Mindset', label: 'Personal Code gelesen', order: 3, link: 'code' },
+          { id: 's-m4', phase: 'Mindset', label: 'Morning Journal', order: 4, link: 'journal-morning' },
+        ] },
+      { id: 'r-a', name: 'Abendroutine', timeOfDay: 'evening', order: 2, startDate: start, stages: [{ fromWeek: 1, start: '21:00', end: '22:00' }],
+        steps: [
+          { id: 's-a1', phase: 'Lesen', label: '15 Minuten gelesen', order: 1, habitId: 'habit-lesen-test' },
+          { id: 's-a2', phase: 'Glaube & Schlaf', label: 'Schlaf-Adhkar', order: 2, link: 'adhkar-schlaf' },
+        ] },
+    ],
+    journalTemplates: [
+      { id: 'morning', title: 'Morning Journal', questions: [{ id: 'q-dank', text: 'Wofür bin ich dankbar?' }] },
+      { id: 'evening', title: 'Evening Journal', questions: [{ id: 'q-gelernt', text: 'Was habe ich gelernt?' }] },
+    ],
+    adhkar: [{ id: 'd-test', collection: 'schlaf', order: 1, title: 'Tasbih-Test', transliteration: 'Subhanallah', repeat: 3 }],
+    settings: {
+      personalCode: { title: 'MY PERSONAL CODE', subtitle: '', motto: '', principles: ['Ich halte meine Versprechen.', 'Ich handle auch ohne Motivation.'] },
+      courageChallenges: ['Mo-Mut', 'Di-Mut', 'Mi-Mut', 'Do-Mut', 'Fr-Mut', 'Sa-Mut', 'So-Mut'],
+      scoreDimensions: ['Disziplin', 'Produktivität', 'Emotionale Kontrolle', 'Gesundheit & Pflege', 'Spiritualität'],
+    },
+  }));
+  await openSettings(p2);
+  await p2.getByTestId('import-input').setInputFiles(v2Path);
+  await p2.getByText('2 Routinen mit 6 Schritten').waitFor();
+  assert(true, 'personal.json v2: 2 Routinen, 6 Schritte, Journal, Adhkar, Personal Code importiert');
+
+  console.log('18. Routinen im Flugmodus komplett abhaken (Abnahme Phase 4)');
+  await p2.evaluate(() => navigator.serviceWorker.ready);
+  await p2.reload();
+  await fresh.setOffline(true);
+  await p2.goto(`${URL}#/habits/routinen`);
+  await p2.getByTestId('routine-score').waitFor();
+  assert((await p2.getByTestId('routine-score').innerText()).startsWith('0 / 6'), 'Score am Anfang 0 / 6');
+  for (const phase of ['Aktivierung', 'Mindset', 'Lesen', 'Glaube & Schlaf']) await p2.getByRole('button', { name: `Phase ${phase}`, exact: true }).click();
+  await p2.getByTestId('routine-score').filter({ hasText: '6 / 6' }).waitFor();
+  assert((await p2.getByTestId('routine-score').innerText()).includes('100 %'), 'Handrechnung: 6 von 6 Punkten = 100 % (offline)');
+  await p2.getByRole('button', { name: 'Phase Aktivierung (erledigt)' }).click(); // ein Tipp: Phase wieder ab
+  await p2.getByTestId('routine-score').filter({ hasText: '4 / 6' }).waitFor();
+  assert(true, 'Phase erneut antippen: 4 / 6');
+  await p2.getByRole('button', { name: 'Wasser trinken', exact: true }).click();
+  await p2.getByTestId('routine-score').filter({ hasText: '5 / 6' }).waitFor();
+  assert(true, 'Einzelner Punkt: 5 / 6');
+  assert((await p2.getByText('Woche 2 der Einführung').count()) >= 1 && (await p2.getByText('05:45–06:30').count()) === 1, 'Einführungsstufe: Woche 2 → 05:45–06:30');
+
+  console.log('19. Neuer Routinepunkt ohne Code-Änderung');
+  await p2.getByRole('button', { name: 'Routine bearbeiten' }).first().click();
+  await p2.getByRole('button', { name: '+ Neuer Punkt' }).click();
+  await p2.getByLabel('Name des Punkts').fill('Fenster öffnen');
+  await p2.getByLabel('Phase', { exact: true }).fill('Aktivierung');
+  await p2.getByRole('button', { name: 'Punkt anlegen' }).click();
+  await p2.getByRole('button', { name: 'Schliessen' }).click();
+  await p2.getByTestId('routine-score').filter({ hasText: '5 / 7' }).waitFor();
+  assert(true, 'Neuer Punkt "Fenster öffnen" erscheint, Score jetzt 5 / 7');
+
+  console.log('20. Journal: Personal Code und Morning Journal haken die Phase "Mindset" ab; Morgen-Ziele abends');
+  await p2.getByRole('button', { name: 'Phase Mindset (erledigt)' }).click(); // Phase wieder abwählen
+  await p2.getByRole('button', { name: 'Phase Mindset', exact: true }).waitFor();
+  await p2.goto(`${URL}#/habits/journal`);
+  await p2.getByTestId('principle-of-day').waitFor();
+  await p2.getByRole('button', { name: 'Gelesen', exact: true }).click();
+  await p2.getByRole('button', { name: 'Gelesen ✓' }).waitFor();
+  await p2.getByRole('tab', { name: /^Morgen/ }).click();
+  await p2.getByLabel('Wichtigste Aufgabe heute').fill('Offerte senden');
+  await p2.getByLabel('Zweites Tagesziel').fill('30 Minuten laufen');
+  await p2.getByRole('button', { name: /Vorschlag übernehmen/ }).click();
+  await p2.getByLabel('Wofür bin ich dankbar?').fill('Gesundheit');
+  await p2.getByRole('button', { name: 'Morning Journal speichern' }).click();
+  await p2.getByRole('button', { name: 'Gespeichert ✓' }).waitFor();
+  await p2.goto(`${URL}#/habits/routinen`);
+  await p2.getByRole('button', { name: 'Phase Mindset (erledigt)' }).waitFor();
+  assert(true, '"Gelesen" (Personal Code) + Morning Journal gespeichert → Phase Mindset erledigt');
+  await p2.goto(`${URL}#/habits/journal`);
+  await p2.getByRole('tab', { name: /^Abend/ }).click();
+  const goals = p2.getByTestId('evening-goals');
+  await goals.getByText('Offerte senden').waitFor();
+  assert((await goals.innerText()).includes('-Mut'), 'Morgen-Ziele und Courage Challenge (Vorschlag des Tages) erscheinen abends');
+  await goals.getByRole('button', { name: 'Ziel 1: erfüllt' }).click();
+  await p2.getByRole('radio', { name: 'Disziplin 7' }).click();
+  await p2.getByRole('radio', { name: 'Produktivität 8' }).click();
+  assert((await p2.getByTestId('performance-avg').innerText()) === 'Ø 7,5 / 10', 'Tagesbewertung (7 + 8) / 2 = 7,5');
+  await p2.getByRole('button', { name: 'Evening Journal speichern' }).click();
+  await p2.getByRole('button', { name: 'Gespeichert ✓' }).waitFor();
+
+  console.log('21. Adhkar-Zähler und Personal Code haken die Routine automatisch ab');
+  await p2.goto(`${URL}#/habits/adhkar`);
+  await p2.getByRole('tab', { name: 'Schlaf-Adhkar' }).click();
+  for (let i = 1; i <= 3; i++) {
+    await p2.getByTestId('dhikr-d-test').click();
+    await p2.getByTestId('dhikr-d-test').filter({ hasText: `${i} / 3` }).waitFor();
+  }
+  assert(true, 'Zähler 3 / 3');
+  await p2.goto(`${URL}#/habits/routinen`);
+  await p2.getByRole('button', { name: 'Phase Glaube & Schlaf (erledigt)' }).waitFor();
+  assert(true, 'Schlaf-Adhkar komplett → Routinepunkt automatisch erledigt');
+
+  console.log('22. Mini-Version zählt als Stimme, nicht für die Quote');
+  await p2.getByRole('button', { name: 'Heute', exact: true }).click();
+  await p2.getByRole('button', { name: 'Lesetest: nur Mini-Version' }).click();
+  await p2.getByRole('button', { name: 'Lesetest (erledigt)' }).waitFor();
+  const row = await p2.getByRole('button', { name: 'Lesetest (erledigt)' }).innerText();
+  assert(row.includes('0 Seiten / 70 Seiten') && row.includes('Mini-Version'), 'Mini-Version: erledigt, aber 0 / 70 Seiten in der Quote');
+  await p2.getByRole('button', { name: 'Habits', exact: true }).click();
+  assert((await p2.getByTestId('votes-Lesetest').innerText()).startsWith('1 Stimmen'), 'Stimme gezählt: "Ich bin ein Leser"');
+
+  await fresh.setOffline(false);
+
   assert(errors.length === 0, `keine JavaScript-Fehler${errors.length ? ': ' + errors.join(' | ') : ''}`);
-  console.log('\nAbnahmetest Phase 1 + 2 + 3: bestanden');
+  console.log('\nAbnahmetest Phase 1 bis 4: bestanden');
 } finally {
   await browser?.close();
   server?.kill();

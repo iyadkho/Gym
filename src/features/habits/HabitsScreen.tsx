@@ -5,7 +5,10 @@ import { workoutRepo } from '../../data/workoutRepo';
 import { addDays, formatShortDate, weekdayShort } from '../../domain/dates';
 import {
   amountInPeriod,
+  goldilocks,
   habitBalance,
+  identityVotes,
+  isScheduledOn,
   habitQuota,
   habitStartDate,
   habitStreak,
@@ -13,9 +16,11 @@ import {
   previousPeriodStart,
   type WO,
 } from '../../domain/habits';
-import type { Habit, HabitLog, Weekday } from '../../domain/types';
+import type { Habit, HabitLog, TimeOfDay, Weekday } from '../../domain/types';
+import { settingsRepo, SETTING_KEYS } from '../../data/settingsRepo';
 import { Button, Card, Screen, SectionTitle } from '../../ui/components';
 import { fmt } from '../../ui/format';
+import { SubNav } from '../../ui/SubNav';
 import { useToday } from '../../ui/useToday';
 import { HabitEntryForm, parseAmount } from './HabitEntryForm';
 import { balanceClass, balanceText, entryValueText, formatAmount, periodWord, streakText, targetText } from './habitText';
@@ -43,7 +48,7 @@ export function HabitsScreen() {
       <Screen title="Neuer Habit" back={{ label: 'Habits', onClick: () => setCreating(false) }}>
         <Card>
           <HabitForm
-            initial={{ name: '', period: 'week', targetCount: 1, unit: null, measure: 'count', inputType: 'check', weekdays: [] }}
+            initial={{ name: '', period: 'week', targetCount: 1, unit: null, measure: 'count', inputType: 'check', weekdays: [], identity: null, cue: null, miniVersion: null, timeOfDay: null }}
             submitLabel="Habit anlegen"
             onSubmit={async (v) => {
               await habitRepo.create(v);
@@ -69,6 +74,7 @@ export function HabitsScreen() {
         </Button>
       }
     >
+      <SubNav current={null} />
       {habits.length === 0 && (
         <Card>
           <p className="font-medium">Noch keine Habits.</p>
@@ -163,6 +169,13 @@ function HabitCard({ habit, logs, workouts, today, onOpen }: { habit: Habit; log
         </div>
         <PeriodDots habit={habit} logs={logs} workouts={workouts} today={today} />
       </div>
+      {habit.identity && (
+        <p className="text-sm mt-2" data-testid={`votes-${habit.name}`}>
+          <span className="text-accent font-semibold tabular-nums">{identityVotes(habit, logs, workouts, `${today.slice(0, 4)}-01-01`)}</span>
+          <span className="text-muted"> Stimmen dieses Jahr: </span>
+          {habit.identity}
+        </p>
+      )}
     </button>
   );
 }
@@ -200,18 +213,36 @@ function HabitDetail({ habit, logs, workouts, today, onBack }: { habit: Habit; l
             <span className="text-muted"> von {formatAmount(habit, balance.yearTarget)} im Jahr</span>
           </p>
           <p className="text-sm text-muted">
-            Soll bis heute: {habit.measure === 'sum' ? formatAmount(habit, balance.expected) : fmt(balance.expected, 1)}
+            Soll bis gestern: {habit.measure === 'sum' ? formatAmount(habit, balance.expected) : fmt(balance.expected, 1)}
             {balance.from > `${balance.from.slice(0, 4)}-01-01` ? ` (ab ${formatShortDate(balance.from)})` : ''}
           </p>
-          <p className="text-xs text-muted mt-1">Ein starker Monat gleicht einen schwachen aus. Das Jahr startet am 1.1. bei 0.</p>
+          <p className="text-xs text-muted mt-1">Ein starker Monat gleicht einen schwachen aus. Was du heute machst, zählt sofort. Das Jahr startet am 1.1. bei 0.</p>
         </div>
       </Card>
+
+      <GoldilocksHint habit={habit} logs={logs} workouts={workouts} today={today} />
+
+      {(habit.identity || habit.cue || habit.miniVersion) && (
+        <Card>
+          {habit.identity && (
+            <p>
+              <span className="text-accent font-semibold tabular-nums">{identityVotes(habit, logs, workouts)}</span>
+              <span className="text-muted"> Stimmen für: </span>
+              <span className="font-medium">{habit.identity}</span>
+            </p>
+          )}
+          {habit.cue && <p className="text-sm text-muted mt-2">Auslöser: {habit.cue}</p>}
+          {habit.miniVersion && <p className="text-sm text-muted mt-1">Mini-Version (2 Minuten): {habit.miniVersion}</p>}
+        </Card>
+      )}
 
       {auto && (
         <Card>
           <p className="text-sm text-muted">Dieser Habit zählt abgeschlossene Trainingseinheiten automatisch. Einträge sind nicht nötig.</p>
         </Card>
       )}
+
+      {!auto && <MonthCalendar habit={habit} logs={logs} today={today} />}
 
       {!auto && habit.active && <Backfill habit={habit} today={today} />}
 
@@ -409,6 +440,10 @@ function HabitForm({
   const [unit, setUnit] = useState(initial.unit ?? '');
   const [inputType, setInputType] = useState(initial.inputType);
   const [weekdays, setWeekdays] = useState<Weekday[]>(initial.weekdays);
+  const [identity, setIdentity] = useState(initial.identity ?? '');
+  const [cue, setCue] = useState(initial.cue ?? '');
+  const [timeOfDay, setTimeOfDay] = useState<TimeOfDay | ''>(initial.timeOfDay ?? '');
+  const [miniVersion, setMiniVersion] = useState(initial.miniVersion ?? '');
 
   const targetValue = parseAmount(target.replace(/'/g, ''));
   const effectiveInput = measure === 'sum' ? 'number' : inputType;
@@ -496,6 +531,35 @@ function HabitForm({
           </div>
         </>
       )}
+      <div className="rounded-2xl border border-line p-3 flex flex-col gap-3">
+        <p className="text-xs uppercase tracking-[0.12em] text-muted">1%-Methode (optional)</p>
+        <label className="text-sm text-muted">
+          Identität: Ich bin jemand, der …
+          <input className={fieldClass} value={identity} onChange={(e) => setIdentity(e.target.value)} aria-label="Identität" placeholder="z. B. Ich bin ein Läufer" />
+        </label>
+        <label className="text-sm text-muted">
+          Auslöser: wann, wo oder nach was
+          <input className={fieldClass} value={cue} onChange={(e) => setCue(e.target.value)} aria-label="Auslöser" placeholder="z. B. Nach dem Abendessen am Schreibtisch" />
+        </label>
+        <label className="text-sm text-muted">
+          Mini-Version (höchstens 2 Minuten)
+          <input className={fieldClass} value={miniVersion} onChange={(e) => setMiniVersion(e.target.value)} aria-label="Mini-Version" placeholder="z. B. 1 Seite lesen" />
+        </label>
+        <div className="text-sm text-muted">
+          Tageszeit auf „Heute“
+          <Segmented
+            label="Tageszeit"
+            value={timeOfDay || 'none'}
+            onChange={(v) => setTimeOfDay(v === 'none' ? '' : (v as TimeOfDay))}
+            options={[
+              { value: 'morning', label: 'Morgen' },
+              { value: 'day', label: 'Tag' },
+              { value: 'evening', label: 'Abend' },
+              { value: 'none', label: 'Offen' },
+            ]}
+          />
+        </div>
+      </div>
       {error && <p className="text-sm text-crit">{error}</p>}
       <div className="flex gap-2">
         <Button
@@ -511,6 +575,10 @@ function HabitForm({
               measure,
               inputType: effectiveInput,
               weekdays,
+              identity: identity.trim() || null,
+              cue: cue.trim() || null,
+              miniVersion: miniVersion.trim() || null,
+              timeOfDay: timeOfDay || null,
             })
           }
         >
@@ -521,5 +589,97 @@ function HabitForm({
         </Button>
       </div>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// 1%-Methode: Goldlöckchen-Hinweis und Monatskalender
+// ---------------------------------------------------------------------------
+
+function GoldilocksHint({ habit, logs, workouts, today }: { habit: Habit; logs: HabitLog[]; workouts: WO[]; today: string }) {
+  const dismissed = useLiveQuery(() => settingsRepo.get<Record<string, string>>(SETTING_KEYS.dismissedHints), []);
+  const hint = goldilocks(habit, logs, workouts, today);
+  const key = `goldilocks:${habit.id}`;
+  if (!hint || dismissed === undefined) return null;
+  // Weggetippt: 4 Wochen Ruhe.
+  if (dismissed?.[key] && dismissed[key] > addDays(today, -28)) return null;
+  return (
+    <Card className="border-warn/40">
+      <p className="font-medium" data-testid="goldilocks">
+        {hint === 'raise' ? 'Vier Perioden in Folge 100 % – Ziel leicht erhöhen?' : 'Drei Perioden in Folge unter 50 % – Mini-Version nutzen oder Ziel senken?'}
+      </p>
+      <p className="text-sm text-muted mt-1">
+        Goldlöckchen-Regel: Am motivierendsten sind Aufgaben knapp am Rand deiner Fähigkeiten – nicht zu leicht, nicht zu schwer. Ändern kannst du das Ziel unter „Bearbeiten“.
+      </p>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="mt-2"
+        onClick={() => settingsRepo.set(SETTING_KEYS.dismissedHints, { ...(dismissed ?? {}), [key]: today })}
+      >
+        Nicht jetzt
+      </Button>
+    </Card>
+  );
+}
+
+/** Monatsraster zum "Ankreuzen" (Gewohnheitstracker, Kap. 16). */
+function MonthCalendar({ habit, logs, today }: { habit: Habit; logs: HabitLog[]; today: string }) {
+  const [month, setMonth] = useState(today.slice(0, 7));
+  const [y, m] = month.split('-').map(Number);
+  const first = `${month}-01`;
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const offset = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7; // Montag = 0
+  const own = logs.filter((l) => l.habitId === habit.id);
+  const start = habitStartDate(habit, logs);
+  const shift = (delta: number) => {
+    const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+    setMonth(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`);
+  };
+  const monthName = new Intl.DateTimeFormat('de-CH', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, 1)));
+  return (
+    <Card>
+      <div className="flex items-center justify-between mb-2">
+        <button type="button" className="min-h-10 w-10 rounded-xl border border-line" onClick={() => shift(-1)} aria-label="Vorheriger Monat">
+          ‹
+        </button>
+        <p className="font-medium">{monthName}</p>
+        <button type="button" className="min-h-10 w-10 rounded-xl border border-line disabled:opacity-30" disabled={month >= today.slice(0, 7)} onClick={() => shift(1)} aria-label="Nächster Monat">
+          ›
+        </button>
+      </div>
+      <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted mb-1">
+        {['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((d) => (
+          <span key={d}>{d}</span>
+        ))}
+      </div>
+      <div className="grid grid-cols-7 gap-1" data-testid="habit-calendar">
+        {Array.from({ length: offset }, (_, i) => (
+          <span key={`x${i}`} />
+        ))}
+        {Array.from({ length: days }, (_, i) => {
+          const date = addDays(first, i);
+          const log = own.find((l) => l.date === date);
+          // Tage vor dem Beginn des Habits sind weder geplant noch verpasst.
+          const planned = date >= start && isScheduledOn(habit, date);
+          const future = date > today;
+          const cls = log
+            ? log.mini
+              ? 'bg-accent/40 text-ink'
+              : 'bg-accent text-canvas font-semibold'
+            : planned && !future
+              ? 'border border-warn/50 text-muted'
+              : planned
+                ? 'border border-line text-muted'
+                : 'text-muted/60';
+          return (
+            <span key={date} className={`aspect-square grid place-items-center rounded-lg text-xs tabular-nums ${cls} ${date === today ? 'ring-2 ring-accent/60' : ''}`} title={log ? (log.mini ? 'Mini-Version' : 'erledigt') : planned ? 'geplant' : ''}>
+              {i + 1}
+            </span>
+          );
+        })}
+      </div>
+      <p className="text-xs text-muted mt-2">Voll = erledigt · hell = Mini-Version · orange = verpasst · Rahmen = geplant</p>
+    </Card>
   );
 }

@@ -318,3 +318,45 @@ describe('personal.json v2: nicht überschreibender Import', () => {
     expect((await db.settings.get('personalCode'))?.value).toMatchObject({ principles: ['Ich halte Versprechen.'] });
   });
 });
+
+describe('Routinen, Journal, Adhkar (Repositories)', () => {
+  it('Routine: Schritte abhaken, Aufstehzeit, neuer Schritt ohne Code, verschieben', async () => {
+    const { createRoutineRepo } = await import('./routineRepo');
+    const repo = createRoutineRepo(db);
+    await db.routines.add({ id: 'm', name: 'Morgenroutine', timeOfDay: 'morning', order: 1, targetPct: 80, startDate: '2026-12-07', stages: [], active: true, createdAt: '', updatedAt: '' });
+    const a = await repo.createStep('m', { phase: 'Aktivierung', label: 'Aufstehen', details: null, link: null, habitId: null });
+    const b = await repo.createStep('m', { phase: 'Aktivierung', label: 'Wasser', details: null, link: null, habitId: null });
+    expect([a.order, b.order]).toEqual([1, 2]);
+    await repo.setDone('m', '2026-12-07', [a.id]);
+    await repo.setDone('m', '2026-12-07', [a.id, b.id]);
+    await repo.setWakeTime('m', '2026-12-07', '06:05');
+    expect(await repo.logFor('m', '2026-12-07')).toMatchObject({ doneStepIds: [a.id, b.id], wakeTime: '06:05' });
+    expect(await db.routineLogs.count()).toBe(1);
+    await repo.moveStep(b.id, -1);
+    expect((await repo.stepsOf('m')).map((s) => s.label)).toEqual(['Wasser', 'Aufstehen']);
+  });
+
+  it('Journal: Eintrag pro Tag und Art ergänzen; Vorlage speichern', async () => {
+    const { createJournalRepo } = await import('./journalRepo');
+    const repo = createJournalRepo(db);
+    await repo.saveEntry('2026-12-07', 'morning', { goals: [{ text: 'Offerte', done: null }], courage: { text: 'Meinung sagen', done: null } });
+    await repo.saveEntry('2026-12-07', 'morning', { goals: [{ text: 'Offerte', done: true }] });
+    expect(await repo.entryFor('2026-12-07', 'morning')).toMatchObject({ goals: [{ text: 'Offerte', done: true }], courage: { text: 'Meinung sagen' } });
+    await repo.saveTemplate('evening', { title: 'Evening Journal', questions: [{ id: 'q1', text: 'Was habe ich gelernt?' }] });
+    expect((await repo.getTemplate('evening'))?.questions).toHaveLength(1);
+    expect(await repo.scoreDimensions()).toHaveLength(5);
+  });
+
+  it('Adhkar: Zähler pro Tag, nie negativ, zurücksetzen', async () => {
+    const { createAdhkarRepo } = await import('./adhkarRepo');
+    const repo = createAdhkarRepo(db);
+    await db.adhkar.add({ id: 'd1', collection: 'schlaf', order: 1, title: 'Subhanallah', transliteration: 'Subhanallah', translation: null, repeat: 33, link: null, createdAt: '', updatedAt: '' });
+    for (let i = 0; i < 3; i++) await repo.add('d1', '2026-12-07');
+    expect(await repo.add('d1', '2026-12-07', -5)).toBe(0);
+    await repo.add('d1', '2026-12-07');
+    expect((await repo.countsFor('2026-12-07')).get('d1')).toBe(1);
+    expect((await repo.countsFor('2026-12-08')).get('d1')).toBeUndefined();
+    await repo.reset('schlaf', '2026-12-07');
+    expect((await repo.countsFor('2026-12-07')).size).toBe(0);
+  });
+});

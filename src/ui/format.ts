@@ -1,4 +1,4 @@
-// Zahlenformat wie in der Schweiz üblich und in der Spec verwendet: 70'560 und 52,5.
+// Zahlenformat wie in der Schweiz üblich und in der Spec verwendet: 12'345 und 52,5.
 
 export function fmt(n: number, decimals = 1): string {
   const fixed = Math.abs(n).toFixed(decimals);

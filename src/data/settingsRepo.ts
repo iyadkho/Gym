@@ -7,6 +7,10 @@ export const SETTING_KEYS = {
   restTimer: 'restTimer',
   dashboardPeriod: 'dashboardPeriod',
   dashboardExercise: 'dashboardExercise',
+  personalCode: 'personalCode',
+  courageChallenges: 'courageChallenges',
+  scoreDimensions: 'scoreDimensions',
+  dismissedHints: 'dismissedHints',
 } as const;
 
 export interface RestTimerState {

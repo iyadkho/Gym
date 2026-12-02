@@ -28,6 +28,7 @@ import { IconStar } from '../../ui/icons';
 import { useToday } from '../../ui/useToday';
 import { BodyWeightEntryRow, BodyWeightInput } from '../bodyweight/BodyWeightInput';
 import { HabitQuotaCard } from '../habits/HabitQuotaCard';
+import { RoutineDashboardCards } from '../routines/RoutineDashboardCards';
 
 export function DashboardScreen() {
   const today = useToday();
@@ -121,6 +122,8 @@ export function DashboardScreen() {
       </Card>
 
       <HabitQuotaCard habits={data.habits} logs={data.habitLogs} workouts={workouts} weeks={c.weeks} today={today} />
+
+      <RoutineDashboardCards weeks={c.weeks} today={today} />
 
       <VolumeCard weeks={c.weeks} logs={logs} workouts={workouts} exMap={c.exMap} planned={c.planned} />
 

@@ -127,32 +127,38 @@ describe('Fällig heute (Donnerstag) – nur was heute eingeplant ist', () => {
 });
 
 describe('Handrechnung Bilanz ab Jahresbeginn', () => {
-  it('Englisch: 1.1.–14.1. = 14 Tage × 2/7 = 4 Soll, 4 Ist → im Plan; Jahresziel 365 × 2/7 ≈ 104,3', () => {
+  it('Englisch: Soll bis gestern 1.1.–13.1. = 13 × 2/7 ≈ 3,71, Ist 4 → im Plan; Jahresziel 365 × 2/7 ≈ 104,3', () => {
     const b = habitBalance(EN, LOGS, WORKOUTS, TODAY);
     expect(b.from).toBe('2027-01-01');
     expect(b.actual).toBe(4);
-    expect(b.expected).toBeCloseTo(4, 10);
+    expect(b.expected).toBeCloseTo((13 * 2) / 7, 10);
     expect(b.status).toBe('onPlan');
     expect(b.yearTarget).toBeCloseTo(104.2857, 3);
   });
 
-  it('Laufen: Soll 14 × 20/7 = 40 km, Ist 36 km → 4 km im Rückstand', () => {
+  it('Laufen: Soll bis gestern 13 × 20/7 ≈ 37,14 km, Ist 36 km → 1,14 km im Rückstand (Toleranz 1 km)', () => {
     const b = habitBalance(RUN, LOGS, WORKOUTS, TODAY);
     expect(b.actual).toBe(36);
-    expect(b.expected).toBeCloseTo(40, 10);
-    expect(b.diff).toBeCloseTo(-4, 10);
+    expect(b.expected).toBeCloseTo((13 * 20) / 7, 10);
+    expect(b.diff).toBeCloseTo(36 - (13 * 20) / 7, 10);
     expect(b.status).toBe('behind');
   });
 
-  it('Monat: im Februar doppelt gemacht gleicht aus → am 10.3. voraus (3 Ist vs. 1 + 1 + 10/31 ≈ 2,32 Soll)', () => {
+  it('erster Tag eines neuen Habits: Soll 0 → im Plan, auch um 1 Uhr nachts; heute erledigt → voraus', () => {
+    const fresh = { ...RUN, createdAt: '2027-01-14T00:10:00.000Z' };
+    expect(habitBalance(fresh, [], [], TODAY)).toMatchObject({ expected: 0, status: 'onPlan' });
+    expect(habitBalance(fresh, [log('run', TODAY, 5)], [], TODAY).status).toBe('ahead');
+  });
+
+  it('Monat: im Februar doppelt gemacht gleicht aus → am 10.3. voraus (3 Ist vs. 1 + 1 + 9/31 ≈ 2,29 Soll)', () => {
     const logs = [log('fin', '2027-01-20'), log('fin', '2027-02-05'), log('fin', '2027-02-25')];
     const b = habitBalance(FIN, logs, [], '2027-03-10');
-    expect(b.expected).toBeCloseTo(2 + 10 / 31, 10);
+    expect(b.expected).toBeCloseTo(2 + 9 / 31, 10);
     expect(b.status).toBe('ahead');
     expect(b.yearTarget).toBeCloseTo(12, 10);
   });
 
-  it('Monat am 14.1. ohne Eintrag: Soll 14/31 ≈ 0,45 → noch im Plan', () => {
+  it('Monat am 14.1. ohne Eintrag: Soll 13/31 ≈ 0,42 → noch im Plan', () => {
     expect(habitBalance(FIN, [], [], TODAY).status).toBe('onPlan');
   });
 

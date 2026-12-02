@@ -3,7 +3,7 @@ import { dayMonth, fmt, fmtSigned } from './format';
 
 describe('Zahlenformat', () => {
   it("Tausender mit ' und Dezimalkomma", () => {
-    expect(fmt(70560, 0)).toBe("70'560");
+    expect(fmt(12345, 0)).toBe("12'345");
     expect(fmt(2147.5)).toBe("2'147,5");
     expect(fmt(52.5)).toBe('52,5');
     expect(fmt(53, 1)).toBe('53');

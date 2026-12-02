@@ -78,17 +78,53 @@ Persönliche Werte (Einkommen, Ziele) stehen bewusst nicht hier.
   - Pausen-Wochen, die den Streak schützen, kommen in Phase 5.
 - **Bilanz (Wunsch über die Spec hinaus):**
   - Gerechnet wird ab dem 1.1., bei einem neuen Habit ab seinem Beginn.
-  - Ist-Menge gegen das anteilige Soll bis heute (pro Tag: Ziel ÷ Länge der Periode). Gute und schwache Perioden gleichen sich aus.
+  - Ist-Menge (inklusive heute) gegen das anteilige Soll **bis gestern** (pro Tag: Ziel ÷ Länge der Periode). Geändert in Phase 4: Vorher stand man am Morgen schon mit dem Soll des ganzen Tages im Rückstand. Gute und schwache Perioden gleichen sich aus.
   - Anzeige: „+x voraus“, „im Plan“ oder „−x im Rückstand“. Toleranz: ±0,5 Einträge bei Anzahl, ±5 % des Periodenziels bei Summe.
   - Das Jahresziel ergibt sich automatisch, z. B. 3× pro Woche ≈ 156.
 - **Gesamtquote im Dashboard:** Durchschnitt der aktiven Wochen-Habits, die es in der Woche schon gab. Pausierte Habits zählen nicht.
 - **Umbenennen** behält den Verlauf. Für einen echten Wechsel (z. B. andere Sprache) den alten Habit pausieren und einen neuen anlegen.
 
 ### Oberfläche
-- **Navigation:** Heute · Training · Habits · Dashboard. Die Einstellungen liegen hinter dem Zahnrad auf „Heute“, so ist in Phase 4 Platz für „Ziele“.
+- **Navigation:** Heute · Training · Habits · Dashboard. Die Einstellungen liegen hinter dem Zahnrad auf „Heute“, so ist in Phase 5 Platz für „Ziele“. Im Tab „Habits“ gibt es ab Phase 4 die Umschaltung Habits · Routinen · Journal.
 - **Heute:** Abschnitt „Habits heute“ mit den fälligen und den heute erledigten Habits. Monats-Habits stehen kompakt unter „Diesen Monat“. Krafttraining erscheint nicht, es zählt automatisch.
 - **Habits:** Quote, Serie, Bilanz und die letzten 8 Perioden als Punkte. Habits lassen sich bearbeiten, pausieren und fortsetzen. Einträge kann man für vergangene Tage nachtragen, ändern und löschen.
 
 ### Update-Datei (2.12.2026)
 - Neues Importformat `visiongym-update`: Es ändert nur die enthaltenen Felder bestehender Habits (name, period, targetCount, unit, measure, inputType, weekdays, active). Einträge und alle übrigen Einstellungen bleiben unverändert. Unbekannte ids werden übersprungen und gemeldet.
 - Die Datei ist persönlich und wird nie committet (`.gitignore`: `personal-update*.json`).
+
+## Phase 4: Routinen, Journal und 1%-Methode (abgestimmt am 2.12.2026)
+
+### Reihenfolge
+- Die neue Phase 4 „Routinen & Journal“ kommt vor den Zielen (jetzt Phase 5), Motivation wird Phase 6. Grund: Routinen nutzt man täglich, Ziele eher quartalsweise.
+
+### 1%-Methode (James Clear, „Die 1%-Methode“)
+- **Identität** (Kap. 2): Pro Habit „Ich bin jemand, der …“. Jeder Eintrag, auch die Mini-Version, ist eine Stimme dafür.
+- **Auslöser und Tageszeit** (Kap. 5, Realisierungsintention und Kopplung): „Heute“ gruppiert nach Morgen, Tagsüber und Abend, die aktuelle Tageszeit zuerst (Morgen bis 12 Uhr, Tag bis 17 Uhr).
+- **Mini-Version** (Kap. 13, Zwei-Minuten-Regel): Zählt als Stimme und gegen „zweimal aussetzen“, aber **nicht** für Quote und Bilanz.
+- **Nie zweimal aussetzen** (Kap. 16): Hinweis nur an Habits, die heute fällig sind, wenn die letzte geplante Gelegenheit verpasst wurde. Ein Tag gilt nicht als verpasst, wenn das Ziel jener Periode trotzdem erreicht wurde.
+- **Goldlöckchen** (Kap. 19): Nach 4 abgeschlossenen Perioden mit 100 % kommt der Vorschlag „erhöhen“, nach 3 unter 50 % „Mini-Version oder senken“. Wegtippen ruht 4 Wochen.
+- **Tracker und Feedback** (4.1, 4.3): Monatskalender pro Habit und eine kurze Animation beim Abhaken.
+- **Nicht übernommen:** Gewohnheitsvertrag und Rechenschaftspartner (die App ist lokal und hat einen Benutzer), Erinnerungen zur Uhrzeit (keine Push-Mitteilungen in Version 1).
+
+### Datenmodell (Schema v4, mit Migration)
+- **`habits`:** `identity`, `cue`, `timeOfDay`, `miniVersion`.
+- **`habitLogs`:** `mini`.
+- **Neue Tabellen:** `routines`, `routineSteps`, `routineLogs`, `journalTemplates`, `journalEntries`, `adhkar`, `adhkarCounts`.
+- **Einstellungen:** `personalCode`, `courageChallenges`, `scoreDimensions`, `dismissedHints`.
+
+### Regeln
+- **Routinen:** Ein Tipp auf eine Phase hakt alle ihre Punkte ab bzw. ab. Einzelne Punkte lassen sich aufklappen. Punkte werden nie gelöscht, nur deaktiviert.
+- **Daily Habit Score:** erledigte von allen aktiven Punkten aller aktiven Routinen. Der Wochenschnitt ist der Durchschnitt der Tage ab Montag bis heute, ab dem Start der Einführung. Ziel: 80 %.
+- **Einführungsstufen:** Woche 1 beginnt am Startdatum. Es gilt die Stufe mit dem höchsten „ab Woche“ ≤ aktueller Woche.
+- **Automatisch abgehakt:**
+  - Punkte mit verknüpftem Habit, sobald der Habit am Tag eingetragen ist (z. B. Lesen).
+  - Personal Code „Gelesen“, Morning bzw. Evening Journal speichern.
+  - Alle Adhkar-Zähler einer Sammlung erreicht.
+- **Journal:** ein Eintrag pro Tag und Art. Die drei Tagesziele und die Courage Challenge vom Morgen werden abends abgehakt. Die Tagesbewertung ist optional: Durchschnitt der gesetzten Werte (1–10).
+- **personal.json-Import überschreibt nicht mehr:** Neue Einträge werden angelegt, bestehende nur dort ergänzt, wo ein Feld leer ist. Eigene Änderungen in der App bleiben erhalten.
+- **Kalenderdatei:** eine tägliche Serie pro Routine und Einführungsstufe, in lokaler Zeit. Einmaliger Import, kein Sync.
+
+### Datenschutz
+- Routinen, Journalfragen, Personal Code, Courage-Liste und Adhkar-Texte sind persönliche Inhalte. Sie stehen nur in `personal.json` und nie im Repo.
+- Übungsbilder aus fremden Quellen werden nicht übernommen.

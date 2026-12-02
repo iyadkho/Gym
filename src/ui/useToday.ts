@@ -15,3 +15,20 @@ export function useToday(): string {
   }, []);
   return today;
 }
+
+const hourFormatter = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Zurich', hour: 'numeric', hourCycle: 'h23' });
+
+/** Tageszeit in Europe/Zurich: Morgen bis 12 Uhr, Tag bis 17 Uhr, danach Abend. */
+export function dayPartAt(at: Date): 'morning' | 'day' | 'evening' {
+  const h = Number(hourFormatter.format(at));
+  return h < 12 ? 'morning' : h < 17 ? 'day' : 'evening';
+}
+
+export function useDayPart(): 'morning' | 'day' | 'evening' {
+  const [part, setPart] = useState(() => dayPartAt(new Date()));
+  useEffect(() => {
+    const id = window.setInterval(() => setPart(dayPartAt(new Date())), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return part;
+}

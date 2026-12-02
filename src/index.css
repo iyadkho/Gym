@@ -41,3 +41,16 @@ input[type='number']::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
+
+/* Sofortiges Feedback beim Abhaken (1%-Methode, Gesetz 4: befriedigend) */
+@keyframes vg-pop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+.vg-pop {
+  animation: vg-pop 260ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vg-pop { animation: none; }
+}
