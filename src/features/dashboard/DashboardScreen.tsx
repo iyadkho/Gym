@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
 import { bodyWeightRepo } from '../../data/bodyWeightRepo';
+import { habitRepo } from '../../data/habitRepo';
 import { planRepo } from '../../data/planRepo';
 import { settingsRepo, SETTING_KEYS } from '../../data/settingsRepo';
 import { workoutRepo } from '../../data/workoutRepo';
@@ -26,11 +27,12 @@ import { dayMonth, fmt, fmtSigned } from '../../ui/format';
 import { IconStar } from '../../ui/icons';
 import { useToday } from '../../ui/useToday';
 import { BodyWeightEntryRow, BodyWeightInput } from '../bodyweight/BodyWeightInput';
+import { HabitQuotaCard } from '../habits/HabitQuotaCard';
 
 export function DashboardScreen() {
   const today = useToday();
   const data = useLiveQuery(async () => {
-    const [workouts, logs, exercises, activeItems, planDays, bodyWeights, period, chosenExercise] = await Promise.all([
+    const [workouts, logs, exercises, activeItems, planDays, bodyWeights, period, chosenExercise, habits, habitLogs] = await Promise.all([
       workoutRepo.listAll(),
       workoutRepo.listAllSetLogs(),
       planRepo.listExercises(),
@@ -39,8 +41,10 @@ export function DashboardScreen() {
       bodyWeightRepo.list(),
       settingsRepo.get<PeriodKey>(SETTING_KEYS.dashboardPeriod),
       settingsRepo.get<ID>(SETTING_KEYS.dashboardExercise),
+      habitRepo.list(),
+      habitRepo.listLogs(),
     ]);
-    return { workouts, logs, exercises, activeItems, planDays, bodyWeights, period: period ?? '12w', chosenExercise: chosenExercise ?? null };
+    return { workouts, logs, exercises, activeItems, planDays, bodyWeights, period: period ?? '12w', chosenExercise: chosenExercise ?? null, habits, habitLogs };
   }, []);
 
   const computed = useMemo(() => {
@@ -115,6 +119,8 @@ export function DashboardScreen() {
           <NumberTable head={['Woche ab', 'Einheiten', 'Soll']} rows={[...c.perWeek].reverse().map((w) => [formatShortDate(w.week), w.count, planDays.length])} />
         </NumbersToggle>
       </Card>
+
+      <HabitQuotaCard habits={data.habits} logs={data.habitLogs} workouts={workouts} weeks={c.weeks} today={today} />
 
       <VolumeCard weeks={c.weeks} logs={logs} workouts={workouts} exMap={c.exMap} planned={c.planned} />
 

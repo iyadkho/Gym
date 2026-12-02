@@ -26,7 +26,7 @@ export function PlanEditorScreen() {
 
   return (
     <div className="px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-28 max-w-xl mx-auto">
-      <button type="button" className="text-accent min-h-11 -ml-1 px-1" onClick={() => navigate('einstellungen')}>
+      <button type="button" className="text-accent min-h-11 -ml-1 px-1" onClick={() => navigate('einstellungen')} aria-label="Zurück zu Einstellungen">
         ‹ Einstellungen
       </button>
       <h1 className="text-3xl font-semibold tracking-tight mb-1">Trainingsplan</h1>

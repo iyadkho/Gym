@@ -56,3 +56,35 @@ Persönliche Werte (Einkommen, Ziele) stehen bewusst nicht hier.
 - **Variante wechseln:** nur, solange für die Position noch kein Satz geloggt ist.
 - **Plan-Editor:** Übungen anlegen, ändern und deaktivieren (nie löschen). Trainingstage anlegen, ändern und entfernen. Pro Tag: Übungen hinzufügen und entfernen, Reihenfolge, Satzzahl, Supersätze. Während eine Einheit läuft, ist der Editor gesperrt.
 - Supersatz-Bezeichnungen (1A, 1B …) ergeben sich aus der Position im Plan.
+
+## Phase 3 (abgestimmt vor Beginn)
+
+### Datenmodell (Schema v3, mit Migration)
+- **`habits.weekdays`:** optionale Wochentage. Leer bedeutet: jeden Tag fällig, bis das Ziel der Periode erreicht ist.
+- **`habits.inputType`:**
+  - `check`: nur abhaken
+  - `number`: Wert mit Einheit eingeben
+  - `checkin`: Wohlbefinden 1–10 plus „Wichtigste Erkenntnis“ als Notiz
+- **`habits.measure`:** `count` zählt Einträge (wie in der Spec), `sum` summiert Werte, z. B. 20 km pro Woche oder 1'500 CHF pro Monat.
+- **Migration und Import:** ohne Einheit → `check`, Wochen-Check-in → `checkin`, sonst `number`. Messgrösse jeweils `count`.
+
+### Regeln
+- **Fällig heute:** aktiv, manuell, heute noch nicht erledigt, Ziel der Periode offen, und heute ist ein gewählter Wochentag (oder keiner ist gewählt).
+- **Höchstens ein Eintrag pro Habit und Tag.** Ein erneuter Tipp macht ihn rückgängig, nach Bestätigung.
+- **Quote:** Menge geteilt durch Ziel, höchstens 100 % (Spec). Krafttraining zählt abgeschlossene Workouts.
+- **Streak:**
+  - Die laufende Periode zählt, sobald ihr Ziel erreicht ist. Solange sie läuft, bricht sie den Streak nicht.
+  - Perioden vor dem Beginn eines Habits zählen nicht.
+  - Pausen-Wochen, die den Streak schützen, kommen in Phase 5.
+- **Bilanz (Wunsch über die Spec hinaus):**
+  - Gerechnet wird ab dem 1.1., bei einem neuen Habit ab seinem Beginn.
+  - Ist-Menge gegen das anteilige Soll bis heute (pro Tag: Ziel ÷ Länge der Periode). Gute und schwache Perioden gleichen sich aus.
+  - Anzeige: „+x voraus“, „im Plan“ oder „−x im Rückstand“. Toleranz: ±0,5 Einträge bei Anzahl, ±5 % des Periodenziels bei Summe.
+  - Das Jahresziel ergibt sich automatisch, z. B. 3× pro Woche ≈ 156.
+- **Gesamtquote im Dashboard:** Durchschnitt der aktiven Wochen-Habits, die es in der Woche schon gab. Pausierte Habits zählen nicht.
+- **Umbenennen** behält den Verlauf. Für einen echten Wechsel (z. B. andere Sprache) den alten Habit pausieren und einen neuen anlegen.
+
+### Oberfläche
+- **Navigation:** Heute · Training · Habits · Dashboard. Die Einstellungen liegen hinter dem Zahnrad auf „Heute“, so ist in Phase 4 Platz für „Ziele“.
+- **Heute:** Abschnitt „Habits heute“ mit den fälligen und den heute erledigten Habits. Monats-Habits stehen kompakt unter „Diesen Monat“. Krafttraining erscheint nicht, es zählt automatisch.
+- **Habits:** Quote, Serie, Bilanz und die letzten 8 Perioden als Punkte. Habits lassen sich bearbeiten, pausieren und fortsetzen. Einträge kann man für vergangene Tage nachtragen, ändern und löschen.

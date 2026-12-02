@@ -1,7 +1,8 @@
-// Automatischer Abnahmetest Phase 1 + 2 (Chromium, iPhone-Format):
+// Automatischer Abnahmetest Phase 1 + 2 + 3 (Chromium, iPhone-Format):
 // 1. App laden, Service Worker aktiv  2. Flugmodus  3. komplette Montag-Einheit loggen
 // 4. Neustart: Daten noch da  5. Export  6. Export in leerer App einspielen  7. personal.json-Import
 // 8. Körpergewicht  9. Bestleistungen  10. Steigerungshinweis, Variante  11. Dashboard  12. Plan-Editor
+// 13.–16. Habits: anlegen, am richtigen Tag, abhaken, Check-in, Bilanz, umbenennen, pausieren, Quote
 //
 // Voraussetzung: `npm run build`. Start: `npm run e2e`.
 // Gegen die Live-App: `E2E_URL=https://iyadkho.github.io/Gym/ npm run e2e`.
@@ -19,6 +20,20 @@ const { chromium, devices } = require('playwright');
 const PORT = 4179;
 const URL = process.env.E2E_URL ?? `http://localhost:${PORT}/Gym/`;
 const tmp = mkdtempSync(join(tmpdir(), 'visiongym-e2e-'));
+
+/** Einstellungen liegen ab Phase 3 hinter dem Zahnrad auf 'Heute'. */
+async function openSettings(p) {
+  await p.getByRole('button', { name: 'Heute', exact: true }).click();
+  await p.getByRole('button', { name: 'Einstellungen', exact: true }).click();
+}
+
+/** Kürzel des heutigen und morgigen Wochentags in Europe/Zurich (Mo … So). */
+function weekdayShorts() {
+  const names = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+  const idx = (d) => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Zurich', weekday: 'short' }).format(d));
+  const now = new Date();
+  return { today: names[idx(now)], tomorrow: names[idx(new Date(now.getTime() + 24 * 3600 * 1000))] };
+}
 
 function assert(cond, msg) {
   if (!cond) throw new Error(`FEHLER: ${msg}`);
@@ -96,12 +111,12 @@ try {
   await page.goto(URL);
   await page.getByTestId('week-progress').waitFor();
   assert((await page.getByTestId('week-progress').textContent()) === '1 von 4 Einheiten', 'Daten nach Neustart noch da');
-  await page.getByRole('button', { name: 'Dashboard' }).click();
+  await page.getByRole('button', { name: 'Dashboard', exact: true }).click();
   await page.getByTestId('kpi-workouts').waitFor();
   assert((await page.getByTestId('kpi-workouts').textContent()) === '1', 'Dashboard lädt offline (1 Einheit)');
 
   console.log('5. Export (offline)');
-  await page.getByRole('button', { name: 'Einstellungen' }).click();
+  await openSettings(page);
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Backup exportieren' }).click()]);
   const backupPath = join(tmp, download.suggestedFilename());
   await download.saveAs(backupPath);
@@ -120,7 +135,7 @@ try {
   await p2.getByText('Backup eingespielt').waitFor();
   await p2.getByText('1 Einheit · 17 Sätze').waitFor();
   assert(true, 'Backup eingespielt: 1 Einheit, 17 Sätze');
-  await p2.getByRole('button', { name: 'Heute' }).click();
+  await p2.getByRole('button', { name: 'Heute', exact: true }).click();
   assert((await p2.getByTestId('week-progress').textContent()) === '1 von 4 Einheiten', 'Wochenstand nach Import 1 von 4');
 
   console.log('7. personal.json-Import (Beispieldatei)');
@@ -130,7 +145,7 @@ try {
     habits: [{ id: 'habit-test', name: 'Test', period: 'week', targetCount: 1 }],
     goals: [{ id: 'goal-test', title: 'Test', type: 'boolean', deadline: '2027-12-31' }],
   }));
-  await p2.getByRole('button', { name: 'Einstellungen' }).click();
+  await openSettings(p2);
   await p2.getByTestId('import-input').setInputFiles(personalPath);
   await p2.getByText('1 Habit und 1 Ziel importiert').waitFor();
   await p2.getByText('1 Einheit · 17 Sätze · 1 Habit · 1 Ziel').waitFor();
@@ -138,7 +153,7 @@ try {
 
   // ------------------------------------------------------------------ Phase 2
   console.log('8. Körpergewicht auf Heute');
-  await p2.getByRole('button', { name: 'Heute' }).click();
+  await p2.getByRole('button', { name: 'Heute', exact: true }).click();
   await p2.getByLabel('Körpergewicht in kg').fill('80,5');
   await p2.getByRole('button', { name: 'Speichern' }).click();
   await p2.getByTestId('bodyweight-week').waitFor();
@@ -200,7 +215,7 @@ try {
   await p2.getByTestId('week-progress').waitFor();
 
   console.log('11. Dashboard');
-  await p2.getByRole('button', { name: 'Dashboard' }).click();
+  await p2.getByRole('button', { name: 'Dashboard', exact: true }).click();
   await p2.getByTestId('kpi-workouts').waitFor();
   assert((await p2.getByTestId('kpi-workouts').textContent()) === '2', 'Dashboard: 2 Einheiten');
   assert((await p2.getByTestId('kpi-records').textContent()) === '3', 'Dashboard: 3 Bestleistungen (Klimmzüge, Rudern, Schrägbank)');
@@ -215,7 +230,7 @@ try {
   assert(true, 'Körpergewicht im Dashboard korrigiert: 78,6 kg');
 
   console.log('12. Plan-Editor');
-  await p2.getByRole('button', { name: 'Einstellungen' }).click();
+  await openSettings(p2);
   await p2.getByRole('button', { name: 'Plan bearbeiten' }).click();
   await p2.getByRole('button', { name: '+ Neue Übung' }).click();
   await p2.getByLabel('Name der Übung').fill('Wadenheben');
@@ -230,16 +245,88 @@ try {
   await p2.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
   await p2.getByText('1 Übung · 2 Sätze').waitFor();
   assert(true, 'Neue Übung und neuer Trainingstag angelegt');
-  await p2.getByRole('button', { name: 'Heute' }).click();
+  await p2.getByRole('button', { name: 'Heute', exact: true }).click();
   assert((await p2.getByTestId('week-progress').textContent()) === '2 von 5 Einheiten', 'Wochenstand zählt den neuen Tag: 2 von 5');
-  await p2.getByRole('button', { name: 'Einstellungen' }).click();
+  await openSettings(p2);
   await p2.getByRole('button', { name: 'Plan bearbeiten' }).click();
   await p2.getByRole('button', { name: 'Extra entfernen' }).click();
-  await p2.getByRole('button', { name: 'Heute' }).click();
+  await p2.getByRole('button', { name: 'Heute', exact: true }).click();
   assert((await p2.getByTestId('week-progress').textContent()) === '2 von 4 Einheiten', 'Tag entfernt: wieder 2 von 4');
 
+
+  // ------------------------------------------------------------------ Phase 3
+  console.log('13. Habit ohne Code-Änderung anlegen – erscheint am richtigen Tag (Abnahme Phase 3)');
+  const wd = weekdayShorts();
+  async function createHabit(fields) {
+    await p2.getByRole('button', { name: 'Habits', exact: true }).click();
+    await p2.getByRole('button', { name: '+ Neu' }).click();
+    await p2.getByLabel('Name des Habits').fill(fields.name);
+    await p2.getByLabel('Ziel pro Periode').fill(String(fields.target ?? 1));
+    if (fields.unit) await p2.getByLabel('Einheit').fill(fields.unit);
+    if (fields.input) await p2.getByRole('radio', { name: fields.input }).click();
+    for (const d of fields.days ?? []) await p2.getByRole('button', { name: `Wochentag ${d}` }).click();
+    await p2.getByRole('button', { name: 'Habit anlegen' }).click();
+    await p2.getByRole('button', { name: `${fields.name} öffnen` }).waitFor();
+  }
+  await createHabit({ name: 'Französisch', unit: 'Minuten', input: 'Wert eingeben', days: [wd.today] });
+  await createHabit({ name: 'Spanisch', days: [wd.tomorrow] });
+  await p2.getByRole('button', { name: 'Heute', exact: true }).click();
+  const todayList = p2.getByTestId('habits-today');
+  await todayList.getByRole('button', { name: 'Französisch', exact: true }).waitFor();
+  assert(true, `Französisch (geplant: ${wd.today}) erscheint heute`);
+  assert((await todayList.getByRole('button', { name: 'Spanisch', exact: true }).count()) === 0, `Spanisch (geplant: ${wd.tomorrow}) erscheint heute nicht`);
+
+  console.log('14. Abhaken mit Wert, rückgängig machen, Check-in');
+  await todayList.getByRole('button', { name: 'Französisch', exact: true }).click();
+  await p2.getByLabel('Französisch: Wert in Minuten').fill('25');
+  await todayList.getByRole('button', { name: 'Speichern' }).click();
+  await todayList.getByRole('button', { name: 'Französisch (erledigt)' }).waitFor();
+  assert((await todayList.getByText('heute 25 Minuten').count()) === 1, 'Französisch mit 25 Minuten abgehakt');
+  await todayList.getByRole('button', { name: 'Französisch (erledigt)' }).click(); // Dialog wird bestätigt
+  await todayList.getByRole('button', { name: 'Französisch', exact: true }).waitFor();
+  assert(true, 'Abhaken rückgängig gemacht');
+  await todayList.getByRole('button', { name: 'Französisch', exact: true }).click();
+  await p2.getByLabel('Französisch: Wert in Minuten').fill('30');
+  await todayList.getByRole('button', { name: 'Speichern' }).click();
+  await todayList.getByRole('button', { name: 'Französisch (erledigt)' }).waitFor();
+
+  await createHabit({ name: 'Wochen-Check-in', input: 'Check-in' });
+  await p2.getByRole('button', { name: 'Heute', exact: true }).click();
+  await todayList.getByRole('button', { name: 'Wochen-Check-in', exact: true }).click();
+  await p2.getByRole('radio', { name: 'Wohlbefinden 7' }).click();
+  await p2.getByLabel('Wichtigste Erkenntnis').fill('Früher schlafen hilft');
+  await todayList.getByRole('button', { name: 'Speichern' }).click();
+  await todayList.getByText('heute Wohlbefinden 7/10').waitFor();
+  assert(true, 'Wochen-Check-in: Wohlbefinden 7/10 mit Erkenntnis gespeichert');
+
+  console.log('15. Habits-Seite: Quote, Serie, Bilanz, Umbenennen ohne Verlust, Pausieren');
+  await p2.getByRole('button', { name: 'Habits', exact: true }).click();
+  const card = p2.getByRole('button', { name: 'Französisch öffnen' });
+  assert((await card.textContent()).includes('1 / 1'), 'Quote diese Woche 1 / 1');
+  assert((await card.textContent()).includes('Serie: 1 Woche'), 'Serie: 1 Woche');
+  await card.click();
+  assert((await p2.getByTestId('balance-detail').textContent()).startsWith('1 von'), `Bilanz: ${await p2.getByTestId('balance-detail').textContent()}`);
+  await p2.getByRole('button', { name: 'Bearbeiten' }).click();
+  await p2.getByLabel('Name des Habits').fill('Französisch A1');
+  await p2.getByRole('button', { name: 'Speichern' }).click();
+  await p2.getByRole('heading', { name: 'Französisch A1' }).waitFor();
+  assert((await p2.getByTestId('habit-history').textContent()).includes('30 Minuten'), 'umbenannt: Verlauf (30 Minuten) bleibt erhalten');
+  await p2.getByRole('button', { name: 'Zurück zu Habits' }).click();
+  await p2.getByRole('button', { name: 'Spanisch öffnen' }).click();
+  await p2.getByRole('button', { name: 'Pausieren' }).click();
+  await p2.getByRole('button', { name: 'Fortsetzen' }).waitFor();
+  await p2.getByRole('button', { name: 'Zurück zu Habits' }).click();
+  await p2.getByText('Pausiert (1)').waitFor();
+  assert(true, 'Spanisch pausiert');
+
+  console.log('16. Dashboard: Habit-Quote');
+  await p2.getByRole('button', { name: 'Dashboard', exact: true }).click();
+  await p2.getByTestId('habit-quota-avg').waitFor();
+  const q = await p2.getByTestId('habit-quota-avg').textContent();
+  assert(/^\d+ %$/.test(q), `Habit-Quote angezeigt: ${q}`);
+
   assert(errors.length === 0, `keine JavaScript-Fehler${errors.length ? ': ' + errors.join(' | ') : ''}`);
-  console.log('\nAbnahmetest Phase 1 + 2: bestanden');
+  console.log('\nAbnahmetest Phase 1 + 2 + 3: bestanden');
 } finally {
   await browser?.close();
   server?.kill();

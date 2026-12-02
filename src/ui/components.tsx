@@ -38,12 +38,34 @@ export function Segments({ done, total, label }: { done: number; total: number; 
   );
 }
 
-export function Screen({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
+export function Screen({
+  title,
+  subtitle,
+  children,
+  action,
+  back,
+}: {
+  title: string;
+  subtitle?: string;
+  children: ReactNode;
+  /** Element oben rechts, z. B. Zahnrad oder '+ Neu'. */
+  action?: ReactNode;
+  /** Zurück-Link oberhalb des Titels. */
+  back?: { label: string; onClick: () => void };
+}) {
   return (
     <div className="px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-28 max-w-xl mx-auto">
-      <header className="mb-4 mt-2">
-        <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-        {subtitle && <p className="text-muted mt-1">{subtitle}</p>}
+      {back && (
+        <button type="button" className="text-accent min-h-11 -ml-1 px-1" onClick={back.onClick} aria-label={`Zurück zu ${back.label}`}>
+          ‹ {back.label}
+        </button>
+      )}
+      <header className={`mb-4 ${back ? '' : 'mt-2'} flex items-start justify-between gap-3`}>
+        <div className="min-w-0">
+          <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+          {subtitle && <p className="text-muted mt-1">{subtitle}</p>}
+        </div>
+        {action && <div className="shrink-0">{action}</div>}
       </header>
       <div className="flex flex-col gap-4">{children}</div>
     </div>

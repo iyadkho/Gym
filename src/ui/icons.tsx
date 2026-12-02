@@ -48,3 +48,10 @@ export const IconStar = ({ size = 14 }: { size?: number }) => (
     <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" />
   </svg>
 );
+
+export const IconHabits = () => (
+  <svg {...base}>
+    <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
+    <path d="M8 12.5l2.7 2.7L16.5 9" />
+  </svg>
+);

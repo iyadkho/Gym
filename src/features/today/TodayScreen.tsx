@@ -6,9 +6,10 @@ import { formatLongDate, isoWeekday } from '../../domain/dates';
 import { finishedPlanDayIdsInWeek, planDayLabel, suggestPlanDay, weekProgress } from '../../domain/planning';
 import type { PlanDay } from '../../domain/types';
 import { Button, Card, Screen, SectionTitle, Segments } from '../../ui/components';
-import { IconCheck } from '../../ui/icons';
+import { IconCheck, IconSettings } from '../../ui/icons';
 import { useToday } from '../../ui/useToday';
 import { BodyWeightCard } from './BodyWeightCard';
+import { HabitsToday } from '../habits/HabitsToday';
 
 const REASON_TITLE = {
   today: 'Training heute',
@@ -33,6 +34,7 @@ export function TodayScreen() {
 
   if (!data) return <Screen title="Heute" subtitle={formatLongDate(today)}>{null}</Screen>;
 
+
   const { planDays, workouts, setsPerDay, itemsPerDay, active, activeLogs } = data;
   const doneIds = finishedPlanDayIdsInWeek(workouts, today);
   const suggestion = suggestPlanDay(planDays, today, doneIds);
@@ -44,8 +46,19 @@ export function TodayScreen() {
     navigate('training');
   }
 
+  const gear = (
+    <button
+      type="button"
+      onClick={() => navigate('einstellungen')}
+      aria-label="Einstellungen"
+      className="grid place-items-center h-11 w-11 rounded-2xl border border-line text-muted active:text-ink"
+    >
+      <IconSettings />
+    </button>
+  );
+
   return (
-    <Screen title="Heute" subtitle={formatLongDate(today)}>
+    <Screen title="Heute" subtitle={formatLongDate(today)} action={gear}>
       {active && activeDay ? (
         <Card className="border-accent/50">
           <SectionTitle>Laufende Einheit</SectionTitle>
@@ -89,6 +102,8 @@ export function TodayScreen() {
         </div>
         <Segments done={progress.done} total={progress.planned} label={`${progress.done} von ${progress.planned} Einheiten`} />
       </Card>
+
+      <HabitsToday today={today} />
 
       <BodyWeightCard today={today} />
 

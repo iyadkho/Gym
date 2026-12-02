@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 
-export type Tab = 'heute' | 'training' | 'dashboard' | 'einstellungen';
+export type Tab = 'heute' | 'training' | 'habits' | 'dashboard' | 'einstellungen';
 export type Sub = 'plan' | null;
 
-const TABS: Tab[] = ['heute', 'training', 'dashboard', 'einstellungen'];
+const TABS: Tab[] = ['heute', 'training', 'habits', 'dashboard', 'einstellungen'];
 
 export interface Route {
   tab: Tab;

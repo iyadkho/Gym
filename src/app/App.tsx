@@ -1,11 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { workoutRepo } from '../data/workoutRepo';
+import { HabitsScreen } from '../features/habits/HabitsScreen';
 import { PlanEditorScreen } from '../features/settings/PlanEditorScreen';
 import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { TodayScreen } from '../features/today/TodayScreen';
 import { TrainingScreen } from '../features/training/TrainingScreen';
-import { IconChart, IconSettings, IconToday, IconTraining } from '../ui/icons';
+import { IconChart, IconHabits, IconToday, IconTraining } from '../ui/icons';
 import { navigate, useRoute, type Tab } from './navigation';
 
 // Das Dashboard (mit Recharts) wird erst beim Öffnen geladen; der Service Worker hält es offline bereit.
@@ -20,6 +21,7 @@ export function App() {
       <main>
         {tab === 'heute' && <TodayScreen />}
         {tab === 'training' && <TrainingScreen />}
+        {tab === 'habits' && <HabitsScreen />}
         {tab === 'dashboard' && (
           <Suspense fallback={<p className="p-6 text-muted">Dashboard wird geladen …</p>}>
             <DashboardScreen />
@@ -31,11 +33,12 @@ export function App() {
         className="fixed bottom-0 inset-x-0 z-20 border-t border-line bg-canvas/95 backdrop-blur pb-[env(safe-area-inset-bottom)]"
         aria-label="Hauptnavigation"
       >
+        {/* Einstellungen sind über das Zahnrad auf 'Heute' erreichbar (Platz für Ziele in Phase 4). */}
         <div className="max-w-xl mx-auto grid grid-cols-4">
-          <NavButton tab="heute" current={tab} label="Heute" icon={<IconToday />} />
+          <NavButton tab="heute" current={tab === 'einstellungen' ? 'heute' : tab} label="Heute" icon={<IconToday />} />
           <NavButton tab="training" current={tab} label="Training" icon={<IconTraining />} badge={!!active} />
+          <NavButton tab="habits" current={tab} label="Habits" icon={<IconHabits />} />
           <NavButton tab="dashboard" current={tab} label="Dashboard" icon={<IconChart />} />
-          <NavButton tab="einstellungen" current={tab} label="Einstellungen" icon={<IconSettings />} />
         </div>
       </nav>
     </div>

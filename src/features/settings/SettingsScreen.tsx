@@ -113,7 +113,7 @@ export function SettingsScreen() {
   }
 
   return (
-    <Screen title="Einstellungen">
+    <Screen title="Einstellungen" back={{ label: 'Heute', onClick: () => navigate('heute') }}>
       <Card>
         <SectionTitle>Trainingsplan</SectionTitle>
         <p className="text-sm text-muted">Übungen, Trainingstage, Reihenfolge, Sätze und Supersätze bearbeiten.</p>
