@@ -33,3 +33,26 @@ Persönliche Werte (Einkommen, Ziele) stehen bewusst nicht hier.
 - Farben aus dem THRIVIN-Design: Hintergrund `#232826`, Flächen `#2B312E`, Linien `#3D4642`, Text `#F2FDFF`, gedämpft `#A9BCBF`, Akzent `#8BE8CB`.
 - Schrift: „Neue Montreal“, falls auf dem Gerät vorhanden, sonst die Systemschrift (SF Pro). Die Schriftdatei liegt nicht im Repo (Kaufschrift, öffentliches Repo).
 - Kein Router-Paket: Die drei Tabs laufen über den URL-Hash (`#/heute`, `#/training`, `#/einstellungen`).
+
+## Phase 2 (abgestimmt vor Beginn)
+
+### Datenmodell (Schema v2, mit Migration)
+- **Neue Tabelle `bodyWeights`** (id, date, weightKg): Körpergewicht wöchentlich tracken. Das ist ein Wunsch über die Spec hinaus.
+- **`workouts.exerciseSwaps`**: Variante pro Planposition und Einheit, z. B. „Dips unterstützt“ → „Dips Maschine“.
+- **`planDays.active`**: Entfernte Trainingstage mit Verlauf werden nur ausgeblendet. Tage ohne Verlauf werden gelöscht.
+- **Neue Übung „Dips Maschine“** (Trizeps, 6–10, 3 Min.). Die Migration fügt sie bestehenden Daten hinzu.
+- Backups aus Phase 1 lassen sich weiter einspielen und werden beim Import auf v2 angehoben.
+
+### Regeln
+- **Bestleistung:** Das erste Mal einer Übung ist der Basiswert, danach zählt jeder neue Höchstwert. Pro Einheit zählt der beste Satz.
+- **Unterstützte Übungen:** Weniger Unterstützung ist besser, mit mindestens repMin Wiederholungen. Bei gleicher Unterstützung zählen mehr Wiederholungen. Die Formel für das geschätzte Maximum gilt hier nicht.
+- **Steigerungshinweis:** Alle *geplanten* Sätze der letzten Einheit müssen geloggt sein und jeder mindestens repMax haben. Text: „Gewicht erhöhen“ bzw. „Unterstützung reduzieren“. Die Vorbelegung bleibt unverändert.
+- **Gesamtentwicklung:** Durchschnitt der Veränderung über alle Übungen mit mindestens 2 Einheiten im Zeitraum, vom ersten zum letzten Wert. Dazu kommt das Trainingsvolumen in kg (Gewicht × Wdh.) pro Woche, ohne unterstützte Übungen.
+- **Ø Einheiten pro Woche:** Gezählt wird erst ab der ersten Woche mit Daten. Leere Wochen vor dem Start drücken den Wert nicht.
+- **Wochenvolumen:** Auch Sätze einer laufenden Einheit zählen („geloggte Sätze“ laut Spec). Bei „Einheiten pro Woche“ zählen nur abgeschlossene Einheiten.
+
+### Oberfläche
+- **Dashboard:** Zeitraum wählbar (4 W, 8 W, 12 W, 6 M, 1 J, Gesamt). Unter jedem Diagramm gibt es „Zahlen anzeigen“ für die Handrechnung.
+- **Variante wechseln:** nur, solange für die Position noch kein Satz geloggt ist.
+- **Plan-Editor:** Übungen anlegen, ändern und deaktivieren (nie löschen). Trainingstage anlegen, ändern und entfernen. Pro Tag: Übungen hinzufügen und entfernen, Reihenfolge, Satzzahl, Supersätze. Während eine Einheit läuft, ist der Editor gesperrt.
+- Supersatz-Bezeichnungen (1A, 1B …) ergeben sich aus der Position im Plan.

@@ -1,14 +1,18 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { workoutRepo } from '../data/workoutRepo';
+import { PlanEditorScreen } from '../features/settings/PlanEditorScreen';
 import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { TodayScreen } from '../features/today/TodayScreen';
 import { TrainingScreen } from '../features/training/TrainingScreen';
-import { IconSettings, IconToday, IconTraining } from '../ui/icons';
-import { navigate, useTab, type Tab } from './navigation';
+import { IconChart, IconSettings, IconToday, IconTraining } from '../ui/icons';
+import { navigate, useRoute, type Tab } from './navigation';
+
+// Das Dashboard (mit Recharts) wird erst beim Öffnen geladen; der Service Worker hält es offline bereit.
+const DashboardScreen = lazy(() => import('../features/dashboard/DashboardScreen').then((m) => ({ default: m.DashboardScreen })));
 
 export function App() {
-  const tab = useTab();
+  const { tab, sub } = useRoute();
   const active = useLiveQuery(() => workoutRepo.getActive(), []);
 
   return (
@@ -16,15 +20,21 @@ export function App() {
       <main>
         {tab === 'heute' && <TodayScreen />}
         {tab === 'training' && <TrainingScreen />}
-        {tab === 'einstellungen' && <SettingsScreen />}
+        {tab === 'dashboard' && (
+          <Suspense fallback={<p className="p-6 text-muted">Dashboard wird geladen …</p>}>
+            <DashboardScreen />
+          </Suspense>
+        )}
+        {tab === 'einstellungen' && (sub === 'plan' ? <PlanEditorScreen /> : <SettingsScreen />)}
       </main>
       <nav
         className="fixed bottom-0 inset-x-0 z-20 border-t border-line bg-canvas/95 backdrop-blur pb-[env(safe-area-inset-bottom)]"
         aria-label="Hauptnavigation"
       >
-        <div className="max-w-xl mx-auto grid grid-cols-3">
+        <div className="max-w-xl mx-auto grid grid-cols-4">
           <NavButton tab="heute" current={tab} label="Heute" icon={<IconToday />} />
           <NavButton tab="training" current={tab} label="Training" icon={<IconTraining />} badge={!!active} />
+          <NavButton tab="dashboard" current={tab} label="Dashboard" icon={<IconChart />} />
           <NavButton tab="einstellungen" current={tab} label="Einstellungen" icon={<IconSettings />} />
         </div>
       </nav>
@@ -39,7 +49,7 @@ function NavButton({ tab, current, label, icon, badge }: { tab: Tab; current: Ta
       type="button"
       onClick={() => navigate(tab)}
       aria-current={isActive ? 'page' : undefined}
-      className={`relative flex flex-col items-center gap-0.5 pt-2.5 pb-2 min-h-16 text-xs ${isActive ? 'text-accent' : 'text-muted'}`}
+      className={`relative flex flex-col items-center gap-0.5 pt-2.5 pb-2 min-h-16 text-[11px] ${isActive ? 'text-accent' : 'text-muted'}`}
     >
       {icon}
       <span>{label}</span>

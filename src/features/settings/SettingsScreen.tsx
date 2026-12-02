@@ -5,6 +5,7 @@ import { SCHEMA_VERSION } from '../../data/db';
 import { settingsRepo, SETTING_KEYS } from '../../data/settingsRepo';
 import { backupFileName, detectImport } from '../../domain/backup';
 import { formatShortDate, toZurichDate } from '../../domain/dates';
+import { navigate } from '../../app/navigation';
 import { Button, Card, Screen, SectionTitle } from '../../ui/components';
 
 function plural(n: number, one: string, many: string): string {
@@ -114,6 +115,14 @@ export function SettingsScreen() {
   return (
     <Screen title="Einstellungen">
       <Card>
+        <SectionTitle>Trainingsplan</SectionTitle>
+        <p className="text-sm text-muted">Übungen, Trainingstage, Reihenfolge, Sätze und Supersätze bearbeiten.</p>
+        <Button variant="secondary" size="lg" className="w-full mt-4" onClick={() => navigate('einstellungen', 'plan')}>
+          Plan bearbeiten
+        </Button>
+      </Card>
+
+      <Card>
         <SectionTitle>Backup</SectionTitle>
         <p className="text-muted">
           Letztes Backup:{' '}
@@ -177,7 +186,7 @@ export function SettingsScreen() {
         <p className="text-sm text-muted mt-2">Alle Daten bleiben auf diesem Gerät. Es gibt keinen Server und kein Konto.</p>
       </Card>
 
-      <p className="text-center text-xs text-muted">VisionGym · Phase 1 · Schema v{SCHEMA_VERSION}</p>
+      <p className="text-center text-xs text-muted">VisionGym · Phase 2 · Schema v{SCHEMA_VERSION}</p>
     </Screen>
   );
 }

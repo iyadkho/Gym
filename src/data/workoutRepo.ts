@@ -57,6 +57,12 @@ export function createWorkoutRepo(database: VisionGymDB = db) {
       });
     },
 
+    /** Sätze bestimmter Übungen aus allen ANDEREN Einheiten (für Bestleistungen im Training). */
+    async logsForExercises(exerciseIds: ID[], excludeWorkoutId: ID): Promise<SetLog[]> {
+      if (exerciseIds.length === 0) return [];
+      return (await database.setLogs.where('exerciseId').anyOf(exerciseIds).toArray()).filter((l) => l.workoutId !== excludeWorkoutId);
+    },
+
     async listAllSetLogs(): Promise<SetLog[]> {
       return database.setLogs.toArray();
     },

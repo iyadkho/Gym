@@ -8,6 +8,7 @@ import type { PlanDay } from '../../domain/types';
 import { Button, Card, Screen, SectionTitle, Segments } from '../../ui/components';
 import { IconCheck } from '../../ui/icons';
 import { useToday } from '../../ui/useToday';
+import { BodyWeightCard } from './BodyWeightCard';
 
 const REASON_TITLE = {
   today: 'Training heute',
@@ -88,6 +89,8 @@ export function TodayScreen() {
         </div>
         <Segments done={progress.done} total={progress.planned} label={`${progress.done} von ${progress.planned} Einheiten`} />
       </Card>
+
+      <BodyWeightCard today={today} />
 
       <Card>
         <SectionTitle>Diese Woche</SectionTitle>

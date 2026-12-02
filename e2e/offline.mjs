@@ -1,6 +1,7 @@
-// Automatischer Abnahmetest Phase 1 (Chromium, iPhone-Format):
+// Automatischer Abnahmetest Phase 1 + 2 (Chromium, iPhone-Format):
 // 1. App laden, Service Worker aktiv  2. Flugmodus  3. komplette Montag-Einheit loggen
 // 4. Neustart: Daten noch da  5. Export  6. Export in leerer App einspielen  7. personal.json-Import
+// 8. Körpergewicht  9. Bestleistungen  10. Steigerungshinweis, Variante  11. Dashboard  12. Plan-Editor
 //
 // Voraussetzung: `npm run build`. Start: `npm run e2e`.
 // Gegen die Live-App: `E2E_URL=https://iyadkho.github.io/Gym/ npm run e2e`.
@@ -95,6 +96,9 @@ try {
   await page.goto(URL);
   await page.getByTestId('week-progress').waitFor();
   assert((await page.getByTestId('week-progress').textContent()) === '1 von 4 Einheiten', 'Daten nach Neustart noch da');
+  await page.getByRole('button', { name: 'Dashboard' }).click();
+  await page.getByTestId('kpi-workouts').waitFor();
+  assert((await page.getByTestId('kpi-workouts').textContent()) === '1', 'Dashboard lädt offline (1 Einheit)');
 
   console.log('5. Export (offline)');
   await page.getByRole('button', { name: 'Einstellungen' }).click();
@@ -132,8 +136,99 @@ try {
   await p2.getByText('1 Einheit · 17 Sätze · 1 Habit · 1 Ziel').waitFor();
   assert(true, 'personal.json ergänzt Habits und Ziele, Trainingsdaten bleiben');
 
+  // ------------------------------------------------------------------ Phase 2
+  console.log('8. Körpergewicht auf Heute');
+  await p2.getByRole('button', { name: 'Heute' }).click();
+  await p2.getByLabel('Körpergewicht in kg').fill('80,5');
+  await p2.getByRole('button', { name: 'Speichern' }).click();
+  await p2.getByTestId('bodyweight-week').waitFor();
+  assert((await p2.getByTestId('bodyweight-week').textContent()) === '80,5 kg', 'Körpergewicht 80,5 kg für diese Woche gespeichert');
+
+  console.log('9. Bestleistungen im Training (zweite Montag-Einheit)');
+  // Erste Montag-Einheit (Schritt 3): Satz 1 = 2,5 kg, Satz 2 = 5 kg (Seitheben Satz 3 = 7,5 kg), Wdh. = repMin.
+  // Geplant für diese Einheit (Satz → Eingabe → erwartete Bestleistung):
+  const plan2 = {
+    'Klimmzüge unterstützt#1': { kg: '0', record: 'Neue Bestleistung: Klimmzüge unterstützt 0 kg × 6' }, // weniger Unterstützung als 2,5
+    'Brustgestütztes Rudern#1': { kg: '7,5', record: 'Neue Bestleistung: Brustgestütztes Rudern 7,5 kg × 6' }, // 7,5×6 > 5×6
+    'Schrägbank-Brustpresse#1': { reps: '10' }, // 2,5×10 ≈ 3,3 < 5×6 = 6 → keine Bestleistung
+    'Schrägbank-Brustpresse#2': { reps: '10', record: 'Neue Bestleistung: Schrägbank-Brustpresse 5 kg × 10' }, // 5×10 ≈ 6,7 > 6
+  };
+  await p2.getByRole('button', { name: 'Mo – Torso A starten' }).click();
+  const count = new Map();
+  let lastToast = null;
+  for (let guard = 0; guard < 40; guard++) {
+    if (await p2.getByText('Alle Sätze sind erledigt.').isVisible()) break;
+    await p2.getByTestId('current-exercise').waitFor();
+    const name = (await p2.getByTestId('current-exercise').textContent()).trim();
+    count.set(name, (count.get(name) ?? 0) + 1);
+    const step = plan2[`${name}#${count.get(name)}`] ?? {};
+    if (step.kg) await p2.getByLabel('Gewicht in kg').fill(step.kg);
+    if (step.reps) await p2.getByLabel('Wiederholungen', { exact: true }).fill(step.reps);
+    await p2.getByRole('button', { name: 'Satz speichern' }).click();
+    await p2.getByTestId('set-progress').filter({ hasText: `${[...count.values()].reduce((a, b) => a + b, 0)} von` }).waitFor();
+    const toast = (await p2.getByTestId('record-toast').count()) ? (await p2.getByTestId('record-toast').textContent()).trim() : null;
+    if (step.record) {
+      assert(toast === step.record, `Bestleistung: "${toast}"`);
+    } else if (toast !== null && toast !== lastToast) {
+      throw new Error(`FEHLER: unerwartete Bestleistung bei ${name} Satz ${count.get(name)}: "${toast}"`);
+    }
+    lastToast = toast;
+  }
+  assert(true, 'keine falschen Bestleistungen bei den übrigen 14 Sätzen');
+  await p2.getByText('Geschafft').locator('..').getByRole('button', { name: 'Einheit beenden' }).click();
+  await p2.getByTestId('week-progress').waitFor();
+
+  console.log('10. Steigerungshinweis und Variante wechseln');
+  await p2.getByRole('button', { name: 'Do – Torso B starten' }).click();
+  await p2.getByRole('button', { name: 'Schrägbank-Brustpresse Satz 1' }).click();
+  await p2.getByTestId('increase-hint').waitFor();
+  assert((await p2.getByTestId('increase-hint').textContent()).includes('Gewicht erhöhen'), 'Hinweis "Gewicht erhöhen" nach allen Sätzen mit 10 Wdh.');
+  await p2.getByRole('button', { name: 'Variante wechseln' }).click();
+  await p2.getByTestId('swap-list').getByRole('button', { name: /Einarmiges Lat-Rudern/ }).click();
+  await p2.getByTestId('current-exercise').filter({ hasText: 'Einarmiges Lat-Rudern' }).waitFor();
+  assert(true, 'Variante gewechselt: Einarmiges Lat-Rudern statt Schrägbank-Brustpresse');
+  await p2.getByRole('button', { name: 'Variante ↻' }).click();
+  await p2.getByRole('button', { name: 'Zurück zu Schrägbank-Brustpresse' }).click();
+  await p2.getByTestId('current-exercise').filter({ hasText: 'Schrägbank-Brustpresse' }).waitFor();
+  assert(true, 'Zurück zur ursprünglichen Übung');
+  await p2.getByRole('button', { name: 'Einheit verwerfen' }).click();
+  await p2.getByTestId('week-progress').waitFor();
+
+  console.log('11. Dashboard');
+  await p2.getByRole('button', { name: 'Dashboard' }).click();
+  await p2.getByTestId('kpi-workouts').waitFor();
+  assert((await p2.getByTestId('kpi-workouts').textContent()) === '2', 'Dashboard: 2 Einheiten');
+  assert((await p2.getByTestId('kpi-records').textContent()) === '3', 'Dashboard: 3 Bestleistungen (Klimmzüge, Rudern, Schrägbank)');
+  assert((await p2.getByTestId('volume-total').textContent()) === '34 / 72 Sätze', 'Wochenvolumen 34 / 72 Sätze');
+  await p2.getByTestId('overall-progress').waitFor();
+  assert(true, `Gesamtentwicklung angezeigt: ${await p2.getByTestId('overall-progress').textContent()}`);
+
+  console.log('12. Plan-Editor');
+  await p2.getByRole('button', { name: 'Einstellungen' }).click();
+  await p2.getByRole('button', { name: 'Plan bearbeiten' }).click();
+  await p2.getByRole('button', { name: '+ Neue Übung' }).click();
+  await p2.getByLabel('Name der Übung').fill('Wadenheben');
+  await p2.getByLabel('Muskelgruppe').fill('Waden');
+  await p2.getByRole('button', { name: 'Übung anlegen' }).click();
+  await p2.getByRole('button', { name: '+ Trainingstag hinzufügen' }).click();
+  await p2.getByLabel('Name des Trainingstags').fill('Extra');
+  await p2.getByLabel('Wochentag').selectOption('6');
+  await p2.getByRole('button', { name: 'Tag anlegen' }).click();
+  await p2.getByRole('button', { name: 'Sa – Extra aufklappen' }).click();
+  await p2.getByLabel('Übung zu Extra hinzufügen').selectOption({ label: 'Wadenheben (Waden)' });
+  await p2.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+  await p2.getByText('1 Übung · 2 Sätze').waitFor();
+  assert(true, 'Neue Übung und neuer Trainingstag angelegt');
+  await p2.getByRole('button', { name: 'Heute' }).click();
+  assert((await p2.getByTestId('week-progress').textContent()) === '2 von 5 Einheiten', 'Wochenstand zählt den neuen Tag: 2 von 5');
+  await p2.getByRole('button', { name: 'Einstellungen' }).click();
+  await p2.getByRole('button', { name: 'Plan bearbeiten' }).click();
+  await p2.getByRole('button', { name: 'Extra entfernen' }).click();
+  await p2.getByRole('button', { name: 'Heute' }).click();
+  assert((await p2.getByTestId('week-progress').textContent()) === '2 von 4 Einheiten', 'Tag entfernt: wieder 2 von 4');
+
   assert(errors.length === 0, `keine JavaScript-Fehler${errors.length ? ': ' + errors.join(' | ') : ''}`);
-  console.log('\nAbnahmetest Phase 1: bestanden');
+  console.log('\nAbnahmetest Phase 1 + 2: bestanden');
 } finally {
   await browser?.close();
   server?.kill();
