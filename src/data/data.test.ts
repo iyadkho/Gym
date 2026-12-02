@@ -232,3 +232,17 @@ describe('Variante wechseln (workoutRepo.swapExercise)', () => {
     expect((await repo.get(w.id))?.exerciseSwaps).toEqual({});
   });
 });
+
+describe('Körpergewicht (bodyWeightRepo)', () => {
+  it('eintragen, korrigieren, löschen', async () => {
+    const { createBodyWeightRepo } = await import('./bodyWeightRepo');
+    const repo = createBodyWeightRepo(db);
+    const e = await repo.add(55, new Date('2026-12-02T08:00:00Z'));
+    expect(e.date).toBe('2026-12-02');
+    await repo.update(e.id, 79);
+    expect((await repo.list()).map((x) => x.weightKg)).toEqual([79]);
+    expect((await db.bodyWeights.get(e.id))?.date).toBe('2026-12-02');
+    await repo.remove(e.id);
+    expect(await repo.list()).toEqual([]);
+  });
+});

@@ -51,9 +51,19 @@ export function formatKg(weightKg: number): string {
   return Number.isInteger(weightKg) ? String(weightKg) : weightKg.toFixed(2).replace(/0+$/, '').replace('.', ',');
 }
 
-/** Liest eine Eingabe wie '52,5' oder '52.5'. Ungültig: null. */
-export function parseKg(input: string): number | null {
-  const n = Number(input.trim().replace(',', '.'));
+/**
+ * Liest eine Eingabe wie '52,5' oder '52.5'. Ungültig: null.
+ * step: Rundung – Trainingsgewichte auf 0,25 kg (Hantelscheiben), Körpergewicht auf 0,1 kg.
+ */
+export function parseKg(input: string, step = 0.25): number | null {
+  const trimmed = input.trim().replace(',', '.');
+  if (trimmed === '') return null;
+  const n = Number(trimmed);
   if (!Number.isFinite(n) || n < 0) return null;
-  return Math.round(n * 4) / 4;
+  return Math.round(Math.round(n / step) * step * 100) / 100;
+}
+
+/** Körpergewicht: auf 0,1 kg genau. */
+export function parseBodyWeight(input: string): number | null {
+  return parseKg(input, 0.1);
 }

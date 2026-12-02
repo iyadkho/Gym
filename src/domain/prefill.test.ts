@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatKg, parseKg, prefillSet, stepReps, stepWeight, WEIGHT_STEP_KG } from './prefill';
+import { formatKg, parseBodyWeight, parseKg, prefillSet, stepReps, stepWeight, WEIGHT_STEP_KG } from './prefill';
 
 const ex = { repMin: 6 };
 const log = (setNumber: number, weightKg: number, reps: number) => ({ setNumber, weightKg, reps });
@@ -59,5 +59,15 @@ describe('kg formatieren und lesen', () => {
     expect(parseKg('52.5')).toBe(52.5);
     expect(parseKg('abc')).toBeNull();
     expect(parseKg('-5')).toBeNull();
+    expect(parseKg('')).toBeNull();
+  });
+
+  it('Trainingsgewicht auf 0,25 kg, Körpergewicht auf 0,1 kg genau', () => {
+    expect(parseKg('31,3')).toBe(31.25);
+    expect(parseBodyWeight('78,6')).toBe(78.6);
+    expect(parseBodyWeight('79,3')).toBe(79.3);
+    expect(parseBodyWeight('80')).toBe(80);
+    expect(parseBodyWeight('79,34')).toBe(79.3);
+    expect(formatKg(parseBodyWeight('78,6')!)).toBe('78,6');
   });
 });

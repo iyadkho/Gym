@@ -1,54 +1,52 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { navigate } from '../../app/navigation';
 import { bodyWeightRepo } from '../../data/bodyWeightRepo';
-import { formatKg, parseKg } from '../../domain/prefill';
-import { hasBodyWeightThisWeek } from '../../domain/progress';
-import { Button, Card, SectionTitle } from '../../ui/components';
+import { weekStart } from '../../domain/dates';
+import { formatKg } from '../../domain/prefill';
+import { Card, SectionTitle } from '../../ui/components';
+import { BodyWeightInput } from '../bodyweight/BodyWeightInput';
 
-/** Auf 'Heute': Körpergewicht eintragen, solange diese Woche noch kein Wert da ist. */
+/** Auf 'Heute': Körpergewicht eintragen, solange diese Woche noch kein Wert da ist; danach Wert anzeigen und ändern. */
 export function BodyWeightCard({ today }: { today: string }) {
   const entries = useLiveQuery(() => bodyWeightRepo.list(), []);
+  const [editing, setEditing] = useState(false);
   if (!entries) return null;
   const last = entries[entries.length - 1];
+  const thisWeek = entries.filter((e) => weekStart(e.date) === weekStart(today));
+  const current = thisWeek[thisWeek.length - 1];
 
-  if (hasBodyWeightThisWeek(entries, today)) {
+  if (current && !editing) {
     return (
-      <button
-        type="button"
-        onClick={() => navigate('dashboard')}
-        className="flex items-center justify-between rounded-3xl bg-surface border border-line px-4 py-3 text-left"
-      >
+      <div className="flex items-center justify-between gap-3 rounded-3xl bg-surface border border-line px-4 py-2">
         <span className="text-muted">Körpergewicht diese Woche</span>
-        <span className="font-semibold tabular-nums" data-testid="bodyweight-week">{formatKg(last.weightKg)} kg</span>
-      </button>
+        <span className="flex items-center gap-3">
+          <span className="font-semibold tabular-nums" data-testid="bodyweight-week">
+            {formatKg(current.weightKg)} kg
+          </span>
+          <button type="button" className="min-h-10 px-3 rounded-xl border border-line text-sm" onClick={() => setEditing(true)} aria-label="Körpergewicht dieser Woche ändern">
+            Ändern
+          </button>
+        </span>
+      </div>
     );
   }
-  return <BodyWeightForm lastKg={last?.weightKg ?? null} />;
-}
 
-function BodyWeightForm({ lastKg }: { lastKg: number | null }) {
-  const [text, setText] = useState(lastKg !== null ? formatKg(lastKg) : '');
-  const kg = parseKg(text);
-  const valid = kg !== null && kg >= 20 && kg <= 400;
   return (
     <Card>
-      <SectionTitle>Gewicht diese Woche eintragen</SectionTitle>
-      <div className="flex gap-2">
-        <input
-          inputMode="decimal"
-          aria-label="Körpergewicht in kg"
-          placeholder="kg"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onFocus={(e) => e.target.select()}
-          className="min-h-14 flex-1 min-w-0 rounded-2xl bg-canvas border border-line px-4 text-2xl font-semibold tabular-nums outline-none focus:border-accent"
-        />
-        <Button size="lg" disabled={!valid} onClick={() => valid && bodyWeightRepo.add(kg!)}>
-          Speichern
-        </Button>
-      </div>
-      {lastKg !== null && <p className="text-sm text-muted mt-2">Letzter Wert: {formatKg(lastKg)} kg</p>}
+      <SectionTitle>{current ? 'Körpergewicht dieser Woche ändern' : 'Gewicht diese Woche eintragen'}</SectionTitle>
+      <BodyWeightInput
+        big
+        initialKg={current?.weightKg ?? last?.weightKg ?? null}
+        submitLabel="Speichern"
+        ariaLabel="Körpergewicht in kg"
+        onSubmit={async (kg) => {
+          if (current) await bodyWeightRepo.update(current.id, kg);
+          else await bodyWeightRepo.add(kg);
+          setEditing(false);
+        }}
+        onCancel={current ? () => setEditing(false) : undefined}
+      />
+      {!current && last && <p className="text-sm text-muted mt-2">Letzter Wert: {formatKg(last.weightKg)} kg</p>}
     </Card>
   );
 }

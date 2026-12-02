@@ -143,6 +143,11 @@ try {
   await p2.getByRole('button', { name: 'Speichern' }).click();
   await p2.getByTestId('bodyweight-week').waitFor();
   assert((await p2.getByTestId('bodyweight-week').textContent()) === '80,5 kg', 'Körpergewicht 80,5 kg für diese Woche gespeichert');
+  await p2.getByRole('button', { name: 'Körpergewicht dieser Woche ändern' }).click();
+  await p2.getByLabel('Körpergewicht in kg').fill('79');
+  await p2.getByRole('button', { name: 'Speichern' }).click();
+  await p2.getByTestId('bodyweight-week').filter({ hasText: '79 kg' }).waitFor();
+  assert(true, 'Körpergewicht auf Heute korrigiert: 79 kg');
 
   console.log('9. Bestleistungen im Training (zweite Montag-Einheit)');
   // Erste Montag-Einheit (Schritt 3): Satz 1 = 2,5 kg, Satz 2 = 5 kg (Seitheben Satz 3 = 7,5 kg), Wdh. = repMin.
@@ -202,6 +207,12 @@ try {
   assert((await p2.getByTestId('volume-total').textContent()) === '34 / 72 Sätze', 'Wochenvolumen 34 / 72 Sätze');
   await p2.getByTestId('overall-progress').waitFor();
   assert(true, `Gesamtentwicklung angezeigt: ${await p2.getByTestId('overall-progress').textContent()}`);
+  await p2.getByRole('button', { name: 'Einträge anzeigen und ändern' }).click();
+  await p2.getByTestId('bodyweight-entries').getByRole('button', { name: /ändern$/ }).first().click();
+  await p2.getByLabel(/^Körpergewicht vom .* ändern$/).fill('78,6');
+  await p2.getByTestId('bodyweight-entries').getByRole('button', { name: 'Speichern' }).click();
+  await p2.getByTestId('bodyweight-entries').getByText('78,6 kg').waitFor();
+  assert(true, 'Körpergewicht im Dashboard korrigiert: 78,6 kg');
 
   console.log('12. Plan-Editor');
   await p2.getByRole('button', { name: 'Einstellungen' }).click();

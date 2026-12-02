@@ -5,7 +5,7 @@ import { planRepo } from '../../data/planRepo';
 import { settingsRepo, SETTING_KEYS } from '../../data/settingsRepo';
 import { workoutRepo } from '../../data/workoutRepo';
 import { formatShortDate, weekStart } from '../../domain/dates';
-import { formatKg, parseKg } from '../../domain/prefill';
+import { formatKg } from '../../domain/prefill';
 import {
   allRecords,
   bodyWeightWeekly,
@@ -19,12 +19,13 @@ import {
   workoutsPerWeek,
   type PeriodKey,
 } from '../../domain/progress';
-import type { Exercise, ID } from '../../domain/types';
+import type { BodyWeight, Exercise, ID } from '../../domain/types';
 import { NumbersToggle, NumberTable, TrendLine, WeekBars } from '../../ui/charts';
-import { Button, Card, Screen, SectionTitle } from '../../ui/components';
+import { Card, Screen, SectionTitle } from '../../ui/components';
 import { dayMonth, fmt, fmtSigned } from '../../ui/format';
 import { IconStar } from '../../ui/icons';
 import { useToday } from '../../ui/useToday';
+import { BodyWeightEntryRow, BodyWeightInput } from '../bodyweight/BodyWeightInput';
 
 export function DashboardScreen() {
   const today = useToday();
@@ -367,32 +368,22 @@ function ProgressionCard({
   );
 }
 
-function BodyWeightSection({ entries, weekly }: { entries: { id: ID; date: string; weightKg: number }[]; weekly: { week: string; kg: number; count: number }[] }) {
-  const [text, setText] = useState('');
-  const kg = parseKg(text);
-  const valid = kg !== null && kg >= 20 && kg <= 400;
+function BodyWeightSection({ entries, weekly }: { entries: BodyWeight[]; weekly: { week: string; kg: number; count: number }[] }) {
+  const [inputKey, setInputKey] = useState(0);
   return (
     <Card>
       <SectionTitle>Körpergewicht</SectionTitle>
-      <div className="flex gap-2 mb-3">
-        <input
-          inputMode="decimal"
-          aria-label="Körpergewicht heute in kg"
-          placeholder="Heute, kg"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          className="min-h-12 flex-1 min-w-0 rounded-xl bg-canvas border border-line px-3 text-lg tabular-nums outline-none focus:border-accent"
-        />
-        <Button
-          disabled={!valid}
-          onClick={async () => {
-            if (!valid) return;
-            await bodyWeightRepo.add(kg!);
-            setText('');
+      <div className="mb-3">
+        <BodyWeightInput
+          key={inputKey}
+          initialKg={null}
+          submitLabel="Eintragen"
+          ariaLabel="Körpergewicht heute in kg"
+          onSubmit={async (kg) => {
+            await bodyWeightRepo.add(kg);
+            setInputKey((k) => k + 1);
           }}
-        >
-          Eintragen
-        </Button>
+        />
       </div>
       {weekly.length > 1 ? (
         <TrendLine ariaLabel="Körpergewicht, Wochenschnitt" data={weekly.map((w) => ({ label: dayMonth(w.week), value: w.kg }))} format={(v) => `${fmt(v)} kg`} />
@@ -400,28 +391,13 @@ function BodyWeightSection({ entries, weekly }: { entries: { id: ID; date: strin
         <p className="text-sm text-muted">{entries.length === 0 ? 'Noch kein Eintrag.' : 'Ab der zweiten Woche entsteht ein Verlauf (Wochenschnitt).'}</p>
       )}
       {entries.length > 0 && (
-        <NumbersToggle label="Einträge anzeigen">
-          <ul className="divide-y divide-line">
+        <NumbersToggle label="Einträge anzeigen und ändern">
+          <ul className="divide-y divide-line" data-testid="bodyweight-entries">
             {[...entries]
               .reverse()
-              .slice(0, 20)
+              .slice(0, 30)
               .map((e) => (
-                <li key={e.id} className="flex items-center justify-between py-2 text-sm">
-                  <span>{formatShortDate(e.date)}</span>
-                  <span className="flex items-center gap-3">
-                    <span className="tabular-nums">{formatKg(e.weightKg)} kg</span>
-                    <button
-                      type="button"
-                      className="min-h-9 w-9 rounded-lg border border-line text-muted"
-                      aria-label={`Eintrag vom ${formatShortDate(e.date)} löschen`}
-                      onClick={async () => {
-                        if (window.confirm('Diesen Eintrag löschen?')) await bodyWeightRepo.remove(e.id);
-                      }}
-                    >
-                      ✕
-                    </button>
-                  </span>
-                </li>
+                <BodyWeightEntryRow key={e.id} entry={e} />
               ))}
           </ul>
         </NumbersToggle>
