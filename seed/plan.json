@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "description": "Torso/Limbs-Split, 4 Einheiten, 72 Arbeitssätze pro Woche (docs/spec.md, Startdaten: Trainingsplan)",
+  "version": 2,
+  "description": "Torso/Limbs-Split, 4 Einheiten, 72 Arbeitssätze pro Woche (docs/spec.md, Startdaten: Trainingsplan). 'Dips Maschine' ist eine Variante ohne festen Platz im Plan.",
   "exercises": [
     {
       "id": "ex-klimmzuege-unterstuetzt",
@@ -216,6 +216,15 @@
       "repMin": 6,
       "repMax": 10,
       "restSeconds": 120,
+      "assisted": false
+    },
+    {
+      "id": "ex-dips-maschine",
+      "name": "Dips Maschine",
+      "muscleGroup": "Trizeps",
+      "repMin": 6,
+      "repMax": 10,
+      "restSeconds": 180,
       "assisted": false
     }
   ],

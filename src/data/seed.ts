@@ -33,7 +33,7 @@ export async function ensureSeeded(database: VisionGymDB = db, seed: SeedPlan = 
       return false;
     }
     const exercises: Exercise[] = seed.exercises.map((e) => stamp({ ...e, active: true }));
-    const planDays: PlanDay[] = seed.planDays.map(({ items: _items, ...d }) => stamp({ ...d, weekday: d.weekday as Weekday }));
+    const planDays: PlanDay[] = seed.planDays.map(({ items: _items, ...d }) => stamp({ ...d, weekday: d.weekday as Weekday, active: true }));
     const planItems: PlanItem[] = seed.planDays.flatMap((d) =>
       d.items.map((it) => stamp({ ...it, planDayId: d.id })),
     );

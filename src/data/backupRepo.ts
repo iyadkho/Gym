@@ -8,6 +8,7 @@ import {
 } from '../domain/backup';
 import type { Goal, Habit } from '../domain/types';
 import { db, SCHEMA_VERSION, type VisionGymDB } from './db';
+import { upgradeBackupTables } from './migrations';
 import { createSettingsRepo, SETTING_KEYS } from './settingsRepo';
 import { nowIso } from './util';
 
@@ -37,10 +38,12 @@ export function createBackupRepo(database: VisionGymDB = db) {
 
     /** Ersetzt ALLE Daten durch das Backup (in einer Transaktion: ganz oder gar nicht). */
     async replaceWithBackup(file: BackupFile): Promise<void> {
+      // Ältere Backups (z. B. aus Phase 1) zuerst auf das aktuelle Schema heben.
+      const tables = upgradeBackupTables(file.tables, file.schemaVersion);
       await database.transaction('rw', TABLE_NAMES.map(tableOf), async () => {
         for (const name of TABLE_NAMES) {
           await tableOf(name).clear();
-          const rows = file.tables[name] ?? [];
+          const rows = tables[name] ?? [];
           if (rows.length) await tableOf(name).bulkPut(rows);
         }
       });

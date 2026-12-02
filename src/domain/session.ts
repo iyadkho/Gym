@@ -13,6 +13,8 @@ export interface SessionStep {
   supersetIndex: number;
   /** Anzahl Übungen im Supersatz; bei normalen Übungen 1. */
   supersetSize: number;
+  /** Nummer des Blocks im Plan (1, 2, 3 …) – wie die Spalte 'Nr.' im Trainingsplan. */
+  blockNumber: number;
 }
 
 /** Ein Block ist entweder eine einzelne Übung oder ein Supersatz-Paar. */
@@ -43,7 +45,7 @@ export function buildBlocks(items: PlanItem[]): SessionBlock[] {
  */
 export function buildSteps(items: PlanItem[], extraSets: Record<ID, number> = {}): SessionStep[] {
   const steps: SessionStep[] = [];
-  for (const block of buildBlocks(items)) {
+  buildBlocks(items).forEach((block, blockIdx) => {
     const size = block.items.length;
     const setsOf = (it: PlanItem) => it.sets + (extraSets[it.id] ?? 0);
     const maxSets = Math.max(...block.items.map(setsOf));
@@ -57,11 +59,12 @@ export function buildSteps(items: PlanItem[], extraSets: Record<ID, number> = {}
             supersetGroup: block.supersetGroup,
             supersetIndex: size > 1 ? idx : 0,
             supersetSize: size,
+            blockNumber: blockIdx + 1,
           });
         }
       });
     }
-  }
+  });
   return steps;
 }
 
@@ -107,8 +110,13 @@ export function formatSeconds(total: number): string {
   return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
-/** Superset-Bezeichnung wie im Plan: '1A', '1B'. */
-export function supersetLabel(step: Pick<SessionStep, 'supersetGroup' | 'supersetIndex' | 'supersetSize'>): string | null {
-  if (!step.supersetGroup || step.supersetSize < 2) return null;
-  return `${step.supersetGroup}${String.fromCharCode(65 + step.supersetIndex)}`;
+/** Superset-Bezeichnung wie im Plan: '1A', '1B' (Blocknummer + Buchstabe). */
+export function supersetLabel(step: Pick<SessionStep, 'supersetIndex' | 'supersetSize' | 'blockNumber'>): string | null {
+  if (step.supersetSize < 2) return null;
+  return `${step.blockNumber}${String.fromCharCode(65 + step.supersetIndex)}`;
+}
+
+/** Bezeichnung einer Position: '1A' im Supersatz, sonst die Blocknummer ('2'). */
+export function positionLabel(step: Pick<SessionStep, 'supersetIndex' | 'supersetSize' | 'blockNumber'>): string {
+  return supersetLabel(step) ?? String(step.blockNumber);
 }

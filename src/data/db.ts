@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type {
+  BodyWeight,
   Exercise,
   Goal,
   GoalMeasurement,
@@ -11,12 +12,13 @@ import type {
   Setting,
   Workout,
 } from '../domain/types';
+import { upgradePlanDayV2, upgradeWorkoutV2, withDipsMaschine } from './migrations';
 
 /**
  * Aktuelle Schema-Version. Spätere Phasen erhöhen sie und hängen unten eine
  * weitere `this.version(n)` mit Migration an; bestehende Daten bleiben erhalten.
  */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const DB_NAME = 'visiongym';
 
@@ -31,6 +33,7 @@ export class VisionGymDB extends Dexie {
   goals!: EntityTable<Goal, 'id'>;
   goalMeasurements!: EntityTable<GoalMeasurement, 'id'>;
   settings!: EntityTable<Setting, 'key'>;
+  bodyWeights!: EntityTable<BodyWeight, 'id'>;
 
   constructor(name = DB_NAME) {
     super(name);
@@ -47,6 +50,22 @@ export class VisionGymDB extends Dexie {
       goalMeasurements: 'id, goalId, date',
       settings: 'key',
     });
+
+    // v2 (Phase 2): Körpergewicht, Varianten pro Einheit, entfernbare Trainingstage, 'Dips Maschine'.
+    this.version(2)
+      .stores({ bodyWeights: 'id, date' })
+      .upgrade(async (tx) => {
+        await tx.table('planDays').toCollection().modify((d: Record<string, unknown>) => {
+          Object.assign(d, upgradePlanDayV2(d));
+        });
+        await tx.table('workouts').toCollection().modify((w: Record<string, unknown>) => {
+          Object.assign(w, upgradeWorkoutV2(w));
+        });
+        const exercises = tx.table('exercises');
+        const all = (await exercises.toArray()) as Record<string, unknown>[];
+        const upgraded = withDipsMaschine(all);
+        if (upgraded.length > all.length) await exercises.add(upgraded[upgraded.length - 1]);
+      });
   }
 }
 

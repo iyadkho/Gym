@@ -5,6 +5,8 @@ export const SETTING_KEYS = {
   seedVersion: 'seedVersion',
   lastBackupAt: 'lastBackupAt',
   restTimer: 'restTimer',
+  dashboardPeriod: 'dashboardPeriod',
+  dashboardExercise: 'dashboardExercise',
 } as const;
 
 export interface RestTimerState {

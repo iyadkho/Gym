@@ -34,6 +34,8 @@ export interface PlanDay extends Timestamps {
   name: string;
   weekday: Weekday;
   focus: string;
+  /** Freigegebene Abweichung (Schema v2): entfernte Tage bleiben für den Verlauf erhalten. */
+  active: boolean;
 }
 
 export interface PlanItem extends Timestamps {
@@ -53,6 +55,8 @@ export interface Workout extends Timestamps {
   startedAt: IsoTime;
   finishedAt: IsoTime | null;
   note: string;
+  /** Freigegebene Abweichung (Schema v2): Variante pro Planposition, z. B. { planItemId: 'ex-dips-maschine' }. */
+  exerciseSwaps: Record<ID, ID>;
 }
 
 export interface SetLog extends Timestamps {
@@ -108,6 +112,13 @@ export interface GoalMeasurement extends Timestamps {
   goalId: ID;
   date: DateStr;
   value: number;
+}
+
+/** Freigegebene Ergänzung (Schema v2): Körpergewicht. */
+export interface BodyWeight extends Timestamps {
+  id: ID;
+  date: DateStr;
+  weightKg: number;
 }
 
 export interface Setting extends Timestamps {

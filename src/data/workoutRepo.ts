@@ -27,6 +27,7 @@ export function createWorkoutRepo(database: VisionGymDB = db) {
         startedAt: at.toISOString(),
         finishedAt: null,
         note: '',
+        exerciseSwaps: {},
       });
       await database.workouts.add(workout);
       return workout;
@@ -42,6 +43,22 @@ export function createWorkoutRepo(database: VisionGymDB = db) {
         await database.setLogs.where('workoutId').equals(id).delete();
         await database.workouts.delete(id);
       });
+    },
+
+    /** Variante für eine Planposition setzen (exerciseId) oder zurücksetzen (null). */
+    async swapExercise(workoutId: ID, planItemId: ID, exerciseId: ID | null): Promise<void> {
+      await database.transaction('rw', database.workouts, async () => {
+        const w = await database.workouts.get(workoutId);
+        if (!w) return;
+        const swaps = { ...(w.exerciseSwaps ?? {}) };
+        if (exerciseId) swaps[planItemId] = exerciseId;
+        else delete swaps[planItemId];
+        await database.workouts.update(workoutId, { exerciseSwaps: swaps, updatedAt: nowIso() });
+      });
+    },
+
+    async listAllSetLogs(): Promise<SetLog[]> {
+      return database.setLogs.toArray();
     },
 
     async listSetLogs(workoutId: ID): Promise<SetLog[]> {

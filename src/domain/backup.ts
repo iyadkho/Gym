@@ -16,6 +16,7 @@ export const TABLE_NAMES = [
   'goals',
   'goalMeasurements',
   'settings',
+  'bodyWeights',
 ] as const;
 
 export type TableName = (typeof TABLE_NAMES)[number];
@@ -54,6 +55,7 @@ const REQUIRED: Record<TableName, string[]> = {
   goals: ['id', 'title', 'type', 'deadline'],
   goalMeasurements: ['id', 'goalId', 'date', 'value'],
   settings: ['key'],
+  bodyWeights: ['id', 'date', 'weightKg'],
 };
 
 function isObject(v: unknown): v is Record<string, unknown> {

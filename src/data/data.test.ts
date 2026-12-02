@@ -21,9 +21,10 @@ afterEach(async () => {
 });
 
 describe('seed/plan.json', () => {
-  it('entspricht der Spec: 4 Tage, 24 Übungen, 72 Sätze pro Woche', () => {
+  it('entspricht der Spec: 4 Tage, 24 Übungen im Plan (+ Variante Dips Maschine), 72 Sätze pro Woche', () => {
     expect(seedPlan.planDays.map((d) => d.weekday)).toEqual([1, 2, 4, 5]);
-    expect(seedPlan.exercises).toHaveLength(24);
+    expect(new Set(seedPlan.planDays.flatMap((d) => d.items.map((i) => i.exerciseId))).size).toBe(24);
+    expect(seedPlan.exercises).toHaveLength(25);
     const sets = seedPlan.planDays.flatMap((d) => d.items).reduce((s, i) => s + i.sets, 0);
     expect(sets).toBe(72);
   });
@@ -42,10 +43,11 @@ describe('ensureSeeded', () => {
   it('importiert beim ersten Start und danach nie wieder', async () => {
     expect(await ensureSeeded(db)).toBe(true);
     expect(await db.planDays.count()).toBe(4);
-    expect(await db.exercises.count()).toBe(24);
+    expect(await db.exercises.count()).toBe(25);
     expect(await db.planItems.count()).toBe(34);
+    expect((await db.planDays.toArray()).every((d) => d.active)).toBe(true);
     expect(await ensureSeeded(db)).toBe(false);
-    expect(await db.exercises.count()).toBe(24);
+    expect(await db.exercises.count()).toBe(25);
   });
 
   it('seedet nicht über einen vorhandenen Plan (z. B. nach Backup-Import)', async () => {
@@ -167,6 +169,66 @@ describe('Export und Import', () => {
     expect(await db.goals.get('goal-einkommen-2030')).toMatchObject({ status: 'active', milestones: [{ year: 2028, value: 2 }], stretchValue: null });
     expect(await db.habits.get('habit-englisch')).toMatchObject({ source: 'manual', active: true });
     expect(await db.workouts.get(w.id)).toBeDefined();
-    expect(await db.exercises.count()).toBe(24);
+    expect(await db.exercises.count()).toBe(25);
+  });
+});
+
+describe('Plan-Editor (planRepo)', () => {
+  it('Übung anlegen, Tag anlegen, Positionen bearbeiten', async () => {
+    await ensureSeeded(db);
+    const plan = createPlanRepo(db);
+    const ex = await plan.createExercise({ name: 'Wadenheben', muscleGroup: 'Waden', repMin: 10, repMax: 15, restSeconds: 90, assisted: false });
+    const day = await plan.createPlanDay({ name: 'Extra', weekday: 6, focus: 'Ganzkörper' });
+    expect((await plan.listPlanDays()).map((d) => d.name)).toContain('Extra');
+
+    await plan.addItem(day.id, ex.id, 3);
+    await plan.addItem(day.id, 'ex-butterfly');
+    const [a, b] = await plan.listItems(day.id);
+    expect([a.order, a.sets, b.order, b.sets]).toEqual([1, 3, 2, 2]);
+
+    await plan.linkWithNext(a.id);
+    let items = await plan.listItems(day.id);
+    expect(items[0].supersetGroup).not.toBeNull();
+    expect(items[0].supersetGroup).toBe(items[1].supersetGroup);
+
+    await plan.moveItem(b.id, -1);
+    items = await plan.listItems(day.id);
+    expect(items.map((i) => i.exerciseId)).toEqual(['ex-butterfly', ex.id]);
+
+    await plan.unlink(items[0].id);
+    await plan.setItemSets(items[0].id, 4);
+    await plan.removeItem(items[1].id);
+    items = await plan.listItems(day.id);
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ order: 1, sets: 4, supersetGroup: null });
+  });
+
+  it('Tag ohne Verlauf wird gelöscht, Tag mit Verlauf nur ausgeblendet', async () => {
+    await ensureSeeded(db);
+    const plan = createPlanRepo(db);
+    const empty = await plan.createPlanDay({ name: 'Leer', weekday: 3, focus: '' });
+    expect(await plan.removePlanDay(empty.id)).toBe('deleted');
+    await createWorkoutRepo(db).start('pd-fr-limbs-b');
+    expect(await plan.removePlanDay('pd-fr-limbs-b')).toBe('archived');
+    expect((await plan.listPlanDays()).map((d) => d.id)).not.toContain('pd-fr-limbs-b');
+    expect((await plan.listAllPlanDays()).map((d) => d.id)).toContain('pd-fr-limbs-b');
+  });
+
+  it('Übung deaktivieren statt löschen', async () => {
+    await ensureSeeded(db);
+    const plan = createPlanRepo(db);
+    await plan.setExerciseActive('ex-shrugs', false);
+    expect((await db.exercises.get('ex-shrugs'))?.active).toBe(false);
+  });
+});
+
+describe('Variante wechseln (workoutRepo.swapExercise)', () => {
+  it('setzt und entfernt eine Variante pro Planposition', async () => {
+    const repo = createWorkoutRepo(db);
+    const w = await repo.start('pd-fr-limbs-b');
+    await repo.swapExercise(w.id, 'pi-fr-1', 'ex-dips-maschine');
+    expect((await repo.get(w.id))?.exerciseSwaps).toEqual({ 'pi-fr-1': 'ex-dips-maschine' });
+    await repo.swapExercise(w.id, 'pi-fr-1', null);
+    expect((await repo.get(w.id))?.exerciseSwaps).toEqual({});
   });
 });

@@ -6,6 +6,7 @@ import {
   remainingSeconds,
   restSecondsAfter,
   stepKey,
+  positionLabel,
   supersetLabel,
   SUPERSET_REST_SECONDS,
 } from './session';
@@ -108,5 +109,12 @@ describe('Timer-Anzeige', () => {
     expect(supersetLabel(steps[0])).toBe('1A');
     expect(supersetLabel(steps[1])).toBe('1B');
     expect(supersetLabel(steps[4])).toBeNull();
+    expect(positionLabel(steps[4])).toBe('2');
+    expect(positionLabel(steps[6])).toBe('3A'); // Hammercurls
+  });
+
+  it('Bezeichnung folgt der Position, nicht dem gespeicherten Gruppennamen', () => {
+    const items = [item('x', 'a', 1, 1), item('y', 'b', 2, 1, 'irgendwas'), item('z', 'c', 3, 1, 'irgendwas')];
+    expect(buildSteps(items).map(positionLabel)).toEqual(['1', '2A', '2B']);
   });
 });

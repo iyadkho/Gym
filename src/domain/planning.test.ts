@@ -3,12 +3,12 @@ import { finishedPlanDayIdsInWeek, planDayLabel, suggestPlanDay, weekProgress } 
 import type { PlanDay, Weekday, Workout } from './types';
 
 const ts = { createdAt: '', updatedAt: '' };
-const day = (id: string, weekday: Weekday, name: string): PlanDay => ({ id, weekday, name, focus: '', ...ts });
+const day = (id: string, weekday: Weekday, name: string): PlanDay => ({ id, weekday, name, focus: '', active: true, ...ts });
 const plan = [day('mo', 1, 'Torso A'), day('di', 2, 'Limbs A'), day('do', 4, 'Torso B'), day('fr', 5, 'Limbs B')];
 
 const workout = (planDayId: string, date: string, finished = true): Workout => ({
   id: `${planDayId}-${date}`, planDayId, date, startedAt: `${date}T08:00:00Z`,
-  finishedAt: finished ? `${date}T09:00:00Z` : null, note: '', ...ts,
+  finishedAt: finished ? `${date}T09:00:00Z` : null, note: '', exerciseSwaps: {}, ...ts,
 });
 
 // Woche vom 30.11.2026 (Mo) bis 6.12.2026 (So)
