@@ -139,7 +139,9 @@ Jede Phase endet mit Tests für die Logik und einem Test auf dem iPhone. Die nä
    - Abnahme: Eine Morgen- und eine Abendroutine lassen sich im Flugmodus komplett abhaken, der Score stimmt mit der Handrechnung. Ein Journal vom Morgen erscheint abends zum Abhaken. Ein neuer Routinepunkt lässt sich ohne Code-Änderung anlegen.
 5. **Ziele.** Ziele mit Messungen, Fortschrittsformel, Jahresansicht 2027 bis 2030, Quartals-Review.
    - Abnahme: Ein sinkendes Ziel (Körperfett) zeigt den Fortschritt korrekt. Ein Ziel ohne Messung zeigt "noch keine Messung".
-6. **Motivation und Feinschliff.** Gamification mit XP, Level, Streaks und Abzeichen, Wochenrückblick am Sonntag, Backup-Erinnerung, einheitliches dunkles Design.
+6. **Wissen & Coach** (ergänzt am 3.12.2026). Prinzipien aus ausgewählten Büchern (Lebensziele, Produktivität, Karriere, Finanzen, Charakter und Islam) als Funktionen: Coach-Hinweise aus den eigenen Daten (regelbasiert, offline, ohne KI-Kosten), Impuls des Tages, Reviews und Vorlagen. Auswertungen und Inhalte bleiben privat (personal.json), nie Buchtexte im Repo.
+7. **Motivation und Feinschliff.** Gamification mit XP, Level, Streaks und Abzeichen, Wochenrückblick am Sonntag, Backup-Erinnerung, einheitliches dunkles Design.
+8. **Optional: Cloud-Sync prüfen.** Vergleich kostenloser Sync-Lösungen (automatische Sicherung, mehrere Geräte) mit ihren Nachteilen (Konto, Gratis-Grenzen, Daten auf fremden Servern). Entscheidung erst nach dem Vergleich; bis dahin bleiben alle Daten lokal.
 
 ## Übergabe an Claude Code
 

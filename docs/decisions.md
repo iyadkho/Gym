@@ -128,3 +128,9 @@ Persönliche Werte (Einkommen, Ziele) stehen bewusst nicht hier.
 ### Datenschutz
 - Routinen, Journalfragen, Personal Code, Courage-Liste und Adhkar-Texte sind persönliche Inhalte. Sie stehen nur in `personal.json` und nie im Repo.
 - Übungsbilder aus fremden Quellen werden nicht übernommen.
+
+## Weitere Phasen (abgestimmt am 3.12.2026)
+- **Phase 6 „Wissen & Coach“** kommt nach Phase 5 „Ziele“. Die Formen sind Coach-Hinweise aus den eigenen Daten, ein Impuls des Tages sowie Reviews und Vorlagen. Eine Bibliothek zum Nachlesen gibt es bewusst nicht.
+- Der Coach ist ein **Regelwerk ohne KI-API**: offline und kostenlos.
+- Die Buch-Auswertungen liegen privat in Notion. Buchtexte und PDFs kommen nie ins Repo.
+- **Datenbank:** Sie bleibt lokal (IndexedDB). Eine Cloud-Lösung wird erst in der optionalen Phase 8 verglichen und entschieden.
