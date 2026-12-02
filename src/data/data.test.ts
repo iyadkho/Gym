@@ -246,3 +246,27 @@ describe('Körpergewicht (bodyWeightRepo)', () => {
     expect(await repo.list()).toEqual([]);
   });
 });
+
+describe('Habits (habitRepo)', () => {
+  it('anlegen, abhaken (1× pro Tag), nachtragen, umbenennen ohne Verlust, pausieren', async () => {
+    const { createHabitRepo } = await import('./habitRepo');
+    const repo = createHabitRepo(db);
+    const h = await repo.create({ name: 'Arabisch', period: 'week', targetCount: 2, unit: 'Minuten', measure: 'count', inputType: 'number', weekdays: [2, 6] });
+    expect(h).toMatchObject({ source: 'manual', active: true });
+
+    await repo.logToday(h.id, 20, '', new Date('2027-01-12T09:00:00Z'));
+    await repo.logToday(h.id, 30, 'Lektion 3', new Date('2027-01-12T18:00:00Z')); // gleicher Tag → ersetzt
+    await repo.logOn(h.id, '2027-01-09', 25);
+    const logs = await repo.logsFor(h.id);
+    expect(logs.map((l) => [l.date, l.value, l.note])).toEqual([['2027-01-12', 30, 'Lektion 3'], ['2027-01-09', 25, '']]);
+
+    await repo.update(h.id, { name: 'Französisch' });
+    expect((await repo.get(h.id))?.name).toBe('Französisch');
+    expect(await repo.logsFor(h.id)).toHaveLength(2);
+
+    await repo.setActive(h.id, false);
+    expect((await repo.list())[0].active).toBe(false);
+    await repo.removeLog(logs[1].id);
+    expect(await repo.logsFor(h.id)).toHaveLength(1);
+  });
+});

@@ -12,13 +12,13 @@ import type {
   Setting,
   Workout,
 } from '../domain/types';
-import { upgradePlanDayV2, upgradeWorkoutV2, withDipsMaschine } from './migrations';
+import { upgradeHabitV3, upgradePlanDayV2, upgradeWorkoutV2, withDipsMaschine } from './migrations';
 
 /**
  * Aktuelle Schema-Version. Spätere Phasen erhöhen sie und hängen unten eine
  * weitere `this.version(n)` mit Migration an; bestehende Daten bleiben erhalten.
  */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export const DB_NAME = 'visiongym';
 
@@ -65,6 +65,15 @@ export class VisionGymDB extends Dexie {
         const all = (await exercises.toArray()) as Record<string, unknown>[];
         const upgraded = withDipsMaschine(all);
         if (upgraded.length > all.length) await exercises.add(upgraded[upgraded.length - 1]);
+      });
+
+    // v3 (Phase 3): Habits mit Wochentagen, Eingabeart und Messgrösse.
+    this.version(3)
+      .stores({})
+      .upgrade(async (tx) => {
+        await tx.table('habits').toCollection().modify((h: Record<string, unknown>) => {
+          Object.assign(h, upgradeHabitV3(h));
+        });
       });
   }
 }

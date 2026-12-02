@@ -69,14 +69,24 @@ export interface SetLog extends Timestamps {
   rir: number | null;
 }
 
+export type HabitInputType = 'check' | 'number' | 'checkin';
+export type HabitMeasure = 'count' | 'sum';
+
 export interface Habit extends Timestamps {
   id: ID;
   name: string;
   period: 'week' | 'month';
+  /** Ziel pro Periode: Anzahl Einträge (measure 'count') oder Summe der Werte (measure 'sum'). */
   targetCount: number;
   unit: string | null;
   source: 'manual' | 'workouts';
   active: boolean;
+  /** Freigegebene Abweichung (Schema v3): ISO-Wochentage, an denen der Habit fällig ist; leer = jeden Tag. */
+  weekdays: Weekday[];
+  /** Freigegebene Abweichung (Schema v3): nur abhaken, Wert eingeben oder Check-in (1–10 + Erkenntnis). */
+  inputType: HabitInputType;
+  /** Freigegebene Abweichung (Schema v3): Ziel und Bilanz zählen Einträge oder summieren Werte. */
+  measure: HabitMeasure;
 }
 
 export interface HabitLog extends Timestamps {

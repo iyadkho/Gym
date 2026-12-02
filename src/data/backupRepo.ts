@@ -8,7 +8,7 @@ import {
 } from '../domain/backup';
 import type { Goal, Habit } from '../domain/types';
 import { db, SCHEMA_VERSION, type VisionGymDB } from './db';
-import { upgradeBackupTables } from './migrations';
+import { upgradeBackupTables, upgradeHabitV3 } from './migrations';
 import { createSettingsRepo, SETTING_KEYS } from './settingsRepo';
 import { nowIso } from './util';
 
@@ -58,11 +58,15 @@ export function createBackupRepo(database: VisionGymDB = db) {
       return database.transaction('rw', database.habits, database.goals, async () => {
         let updated = 0;
         const habits: Habit[] = [];
-        for (const h of file.habits) {
+        for (const raw of file.habits) {
+          const h = upgradeHabitV3(raw);
           const existing = await database.habits.get(String(h.id));
           if (existing) updated++;
           habits.push({
             ...(h as object),
+            weekdays: h.weekdays as Habit['weekdays'],
+            inputType: h.inputType as Habit['inputType'],
+            measure: h.measure as Habit['measure'],
             id: String(h.id),
             name: String(h.name),
             period: h.period as Habit['period'],

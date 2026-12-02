@@ -34,14 +34,34 @@ export function withDipsMaschine(exercises: Row[]): Row[] {
   return [...exercises, stamp({ ...DIPS_MASCHINE }) as unknown as Row];
 }
 
+/**
+ * v2 → v3 für einen Habit: Wochentage (leer = jeden Tag), Eingabeart und Messgrösse.
+ * Ohne Einheit → nur abhaken; Wochen-Check-in → Check-in; sonst Wert eingeben. Messgrösse: Anzahl (wie in der Spec).
+ */
+export function upgradeHabitV3(row: Row): Row {
+  const unit = typeof row.unit === 'string' ? row.unit.trim() : '';
+  const isCheckin = row.id === 'habit-wochen-check-in' || unit.startsWith('Wohlbefinden');
+  const inputType = row.source === 'workouts' || !unit ? 'check' : isCheckin ? 'checkin' : 'number';
+  return {
+    ...row,
+    weekdays: Array.isArray(row.weekdays) ? row.weekdays : [],
+    inputType: row.inputType ?? inputType,
+    measure: row.measure ?? 'count',
+  };
+}
+
 /** Hebt alle Tabellen eines Backups mit älterer Schema-Version auf den aktuellen Stand. */
 export function upgradeBackupTables<T extends Record<string, Row[]>>(tables: T, fromVersion: number): T {
-  if (fromVersion >= 2) return tables;
-  return {
-    ...tables,
-    planDays: tables.planDays.map(upgradePlanDayV2),
-    workouts: tables.workouts.map(upgradeWorkoutV2),
-    exercises: withDipsMaschine(tables.exercises),
-    bodyWeights: tables.bodyWeights ?? [],
-  };
+  let t: Record<string, Row[]> = tables;
+  if (fromVersion < 2) {
+    t = {
+      ...t,
+      planDays: t.planDays.map(upgradePlanDayV2),
+      workouts: t.workouts.map(upgradeWorkoutV2),
+      exercises: withDipsMaschine(t.exercises),
+      bodyWeights: t.bodyWeights ?? [],
+    };
+  }
+  if (fromVersion < 3) t = { ...t, habits: (t.habits ?? []).map(upgradeHabitV3) };
+  return t as T;
 }

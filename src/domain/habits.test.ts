@@ -1,0 +1,186 @@
+import { describe, expect, it } from 'vitest';
+import {
+  amountInPeriod,
+  averageQuota,
+  describeTarget,
+  habitBalance,
+  habitQuota,
+  habitStreak,
+  isDueToday,
+  overallWeeklyQuota,
+  periodEnd,
+  periodStart,
+  type H,
+  type HL,
+} from './habits';
+import type { Weekday } from './types';
+
+// Heute: Donnerstag, 14.1.2027 (Woche ab Mo 11.1.). Alle Habits angelegt am 1.1.2027.
+const TODAY = '2027-01-14';
+const habit = (id: string, over: Partial<H> = {}): H => ({
+  id,
+  period: 'week',
+  targetCount: 2,
+  source: 'manual',
+  measure: 'count',
+  weekdays: [],
+  active: true,
+  createdAt: '2027-01-01T08:00:00.000Z',
+  ...over,
+});
+const log = (habitId: string, date: string, value: number | null = null): HL => ({ habitId, date, value });
+
+// Englisch: 2× pro Woche (Anzahl)
+const EN = habit('en');
+// Laufen: 20 km pro Woche (Summe)
+const RUN = habit('run', { targetCount: 20, measure: 'sum' });
+// Finanzen prüfen: 1× pro Monat
+const FIN = habit('fin', { period: 'month', targetCount: 1 });
+// Krafttraining: 4× pro Woche aus Workouts
+const GYM = habit('gym', { targetCount: 4, source: 'workouts' });
+
+const LOGS: HL[] = [
+  log('en', '2027-01-02'), // Woche ab 28.12.
+  log('en', '2027-01-05'), log('en', '2027-01-07'), // Woche ab 4.1. → 2/2
+  log('en', '2027-01-12'), // Woche ab 11.1. → 1/2
+  log('run', '2027-01-05', 8), log('run', '2027-01-07', 10), log('run', '2027-01-09', 5), // 23 km
+  log('run', '2027-01-12', 6), log('run', '2027-01-13', 7), // 13 km
+];
+const W = (date: string, finished = true) => ({ date, finishedAt: finished ? `${date}T18:00:00Z` : null });
+const WORKOUTS = [W('2027-01-04'), W('2027-01-05'), W('2027-01-07'), W('2027-01-08'), W('2027-01-11'), W('2027-01-13', false)];
+
+describe('Perioden', () => {
+  it('Woche ab Montag, Monat ab dem 1.', () => {
+    expect(periodStart(TODAY, 'week')).toBe('2027-01-11');
+    expect(periodEnd(TODAY, 'week')).toBe('2027-01-17');
+    expect(periodStart(TODAY, 'month')).toBe('2027-01-01');
+    expect(periodEnd('2028-02-10', 'month')).toBe('2028-02-29');
+  });
+});
+
+describe('Handrechnung Habit-Quote (Spec: Einträge ÷ Ziel, max. 100 %)', () => {
+  it('Englisch diese Woche 1/2 = 50 %, letzte Woche 2/2 = 100 %', () => {
+    expect(amountInPeriod(EN, LOGS, WORKOUTS, TODAY)).toBe(1);
+    expect(habitQuota(1, 2)).toBe(0.5);
+    expect(habitQuota(amountInPeriod(EN, LOGS, WORKOUTS, '2027-01-04'), 2)).toBe(1);
+  });
+
+  it('Laufen (Summe): letzte Woche 8+10+5 = 23 km → 100 % (gedeckelt), diese Woche 6+7 = 13 km → 65 %', () => {
+    expect(amountInPeriod(RUN, LOGS, WORKOUTS, '2027-01-04')).toBe(23);
+    expect(habitQuota(23, 20)).toBe(1);
+    expect(amountInPeriod(RUN, LOGS, WORKOUTS, TODAY)).toBe(13);
+    expect(habitQuota(13, 20)).toBe(0.65);
+  });
+
+  it('Krafttraining zählt abgeschlossene Workouts automatisch (laufende nicht)', () => {
+    expect(amountInPeriod(GYM, [], WORKOUTS, '2027-01-04')).toBe(4);
+    expect(amountInPeriod(GYM, [], WORKOUTS, TODAY)).toBe(1);
+  });
+});
+
+describe('Streak', () => {
+  it('Englisch: laufende Woche (1/2) bricht nicht, Woche 4.1. erreicht, Woche 28.12. nicht → 1', () => {
+    expect(habitStreak(EN, LOGS, WORKOUTS, TODAY)).toBe(1);
+  });
+
+  it('laufende Periode zählt, sobald erreicht', () => {
+    expect(habitStreak(EN, [...LOGS, log('en', '2027-01-14')], WORKOUTS, TODAY)).toBe(2);
+  });
+
+  it('Monats-Habit: Januar und Februar erreicht, März läuft → 2', () => {
+    const logs = [log('fin', '2027-01-20'), log('fin', '2027-02-05'), log('fin', '2027-02-25')];
+    expect(habitStreak(FIN, logs, [], '2027-03-10')).toBe(2);
+  });
+
+  it('eine verpasste Woche beendet den Streak', () => {
+    const logs = [log('en', '2027-01-05'), log('en', '2027-01-06'), log('en', '2027-01-19'), log('en', '2027-01-20')];
+    // Woche 18.1. erreicht, Woche 11.1. verpasst → 1
+    expect(habitStreak(EN, logs, [], '2027-01-21')).toBe(1);
+  });
+});
+
+describe('Fällig heute (Donnerstag)', () => {
+  it('ohne Wochentage: fällig, solange das Wochenziel offen ist', () => {
+    expect(isDueToday(EN, LOGS, WORKOUTS, TODAY)).toBe(true);
+  });
+
+  it('mit Wochentagen: nur an diesen Tagen', () => {
+    expect(isDueToday({ ...EN, weekdays: [2, 6] as Weekday[] }, LOGS, WORKOUTS, TODAY)).toBe(false);
+    expect(isDueToday({ ...EN, weekdays: [4] as Weekday[] }, LOGS, WORKOUTS, TODAY)).toBe(true);
+  });
+
+  it('heute schon erledigt oder Ziel erreicht → nicht fällig', () => {
+    expect(isDueToday(EN, [...LOGS, log('en', TODAY)], WORKOUTS, TODAY)).toBe(false);
+    expect(isDueToday(EN, LOGS, WORKOUTS, '2027-01-08')).toBe(false); // Woche 4.1. schon 2/2
+  });
+
+  it('pausiert oder automatisch (Krafttraining) → nie fällig', () => {
+    expect(isDueToday({ ...EN, active: false }, LOGS, WORKOUTS, TODAY)).toBe(false);
+    expect(isDueToday(GYM, [], WORKOUTS, TODAY)).toBe(false);
+  });
+});
+
+describe('Handrechnung Bilanz ab Jahresbeginn', () => {
+  it('Englisch: 1.1.–14.1. = 14 Tage × 2/7 = 4 Soll, 4 Ist → im Plan; Jahresziel 365 × 2/7 ≈ 104,3', () => {
+    const b = habitBalance(EN, LOGS, WORKOUTS, TODAY);
+    expect(b.from).toBe('2027-01-01');
+    expect(b.actual).toBe(4);
+    expect(b.expected).toBeCloseTo(4, 10);
+    expect(b.status).toBe('onPlan');
+    expect(b.yearTarget).toBeCloseTo(104.2857, 3);
+  });
+
+  it('Laufen: Soll 14 × 20/7 = 40 km, Ist 36 km → 4 km im Rückstand', () => {
+    const b = habitBalance(RUN, LOGS, WORKOUTS, TODAY);
+    expect(b.actual).toBe(36);
+    expect(b.expected).toBeCloseTo(40, 10);
+    expect(b.diff).toBeCloseTo(-4, 10);
+    expect(b.status).toBe('behind');
+  });
+
+  it('Monat: im Februar doppelt gemacht gleicht aus → am 10.3. voraus (3 Ist vs. 1 + 1 + 10/31 ≈ 2,32 Soll)', () => {
+    const logs = [log('fin', '2027-01-20'), log('fin', '2027-02-05'), log('fin', '2027-02-25')];
+    const b = habitBalance(FIN, logs, [], '2027-03-10');
+    expect(b.expected).toBeCloseTo(2 + 10 / 31, 10);
+    expect(b.status).toBe('ahead');
+    expect(b.yearTarget).toBeCloseTo(12, 10);
+  });
+
+  it('Monat am 14.1. ohne Eintrag: Soll 14/31 ≈ 0,45 → noch im Plan', () => {
+    expect(habitBalance(FIN, [], [], TODAY).status).toBe('onPlan');
+  });
+
+  it('Habit mitten im Jahr angelegt: Bilanz und Jahresziel ab diesem Tag (1.7.–31.12. = 184 Tage × 2/7)', () => {
+    const b = habitBalance({ ...EN, createdAt: '2027-07-01T10:00:00.000Z' }, [], [], '2027-07-01');
+    expect(b.from).toBe('2027-07-01');
+    expect(b.yearTarget).toBeCloseTo((184 * 2) / 7, 10);
+  });
+
+  it('neues Jahr beginnt bei 0', () => {
+    const b = habitBalance(EN, LOGS, WORKOUTS, '2028-01-01');
+    expect(b.from).toBe('2028-01-01');
+    expect(b.actual).toBe(0);
+  });
+});
+
+describe('Gesamtquote (Dashboard)', () => {
+  it('Woche 4.1.: Englisch 100 %, Laufen 100 %, Krafttraining 4/4 → 100 %; Woche 11.1.: (50 + 65 + 25) / 3 ≈ 46,7 %', () => {
+    const res = overallWeeklyQuota([EN, RUN, GYM, FIN], LOGS, WORKOUTS, ['2026-12-21', '2027-01-04', '2027-01-11']);
+    expect(res[0].quota).toBeNull(); // vor dem Anlegen
+    expect(res[1].quota).toBe(1);
+    expect(res[2].quota).toBeCloseTo(1.4 / 3, 10);
+  });
+
+  it('Durchschnittsquote Englisch über drei Wochen: (50 + 100 + 50) / 3', () => {
+    expect(averageQuota(EN, LOGS, WORKOUTS, '2026-12-28', TODAY)).toBeCloseTo(2 / 3, 10);
+  });
+});
+
+describe('describeTarget', () => {
+  const f = (n: number) => String(n).replace('.', ',');
+  it('Anzahl und Summe', () => {
+    expect(describeTarget({ ...EN, unit: 'Minuten' }, f)).toBe('2× pro Woche');
+    expect(describeTarget({ ...RUN, unit: 'km' }, f)).toBe('20 km pro Woche');
+    expect(describeTarget({ ...FIN, unit: null }, f)).toBe('1× pro Monat');
+  });
+});

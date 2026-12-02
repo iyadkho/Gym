@@ -80,3 +80,32 @@ describe('Migration Schema v1 → v2 (Phase 1 → Phase 2)', () => {
     }
   });
 });
+
+describe('Migration auf Schema v3 (Habits)', () => {
+  it('importierte Habits aus Phase 1/2 bekommen Wochentage, Eingabeart und Messgrösse', async () => {
+    const v1 = new Dexie('mig-v3');
+    v1.version(1).stores({ habits: 'id', exercises: 'id', planDays: 'id', workouts: 'id' });
+    await v1.open();
+    const h = (id: string, name: string, unit: string | null, source = 'manual') => ({ id, name, period: 'week', targetCount: 2, unit, source, active: true, ...ts });
+    await v1.table('habits').bulkAdd([
+      h('habit-krafttraining', 'Krafttraining', null, 'workouts'),
+      h('habit-lauftraining', 'Lauftraining', 'km'),
+      h('habit-thrivin-deep-work', 'THRIVIN-Deep-Work', null),
+      h('habit-wochen-check-in', 'Wochen-Check-in', 'Wohlbefinden 1–10'),
+    ]);
+    v1.close();
+    const db = new VisionGymDB('mig-v3');
+    await db.open();
+    try {
+      const byId = Object.fromEntries((await db.habits.toArray()).map((x) => [x.id, [x.inputType, x.measure, x.weekdays]]));
+      expect(byId).toEqual({
+        'habit-krafttraining': ['check', 'count', []],
+        'habit-lauftraining': ['number', 'count', []],
+        'habit-thrivin-deep-work': ['check', 'count', []],
+        'habit-wochen-check-in': ['checkin', 'count', []],
+      });
+    } finally {
+      await db.delete();
+    }
+  });
+});
