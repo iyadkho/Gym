@@ -290,7 +290,11 @@ try {
   await todayList.getByRole('button', { name: 'Speichern' }).click();
   await todayList.getByRole('button', { name: 'Französisch (erledigt)' }).waitFor();
 
-  await createHabit({ name: 'Wochen-Check-in', input: 'Check-in' });
+  await createHabit({ name: 'Ohne Tage' });
+  await p2.getByRole('button', { name: 'Heute', exact: true }).click();
+  assert((await todayList.getByRole('button', { name: 'Ohne Tage', exact: true }).count()) === 0, 'Habit ohne Wochentage erscheint nicht auf "Heute"');
+
+  await createHabit({ name: 'Wochen-Check-in', input: 'Check-in', days: [wd.today] });
   await p2.getByRole('button', { name: 'Heute', exact: true }).click();
   await todayList.getByRole('button', { name: 'Wochen-Check-in', exact: true }).click();
   await p2.getByRole('radio', { name: 'Wohlbefinden 7' }).click();

@@ -4,6 +4,8 @@
 export const APP_NAME = 'VisionGym';
 export const BACKUP_KIND = 'visiongym-backup';
 export const PERSONAL_KIND = 'visiongym-personal';
+/** Teil-Update bestehender Einträge: nur die enthaltenen Felder werden geändert. */
+export const UPDATE_KIND = 'visiongym-update';
 
 export const TABLE_NAMES = [
   'exercises',
@@ -38,10 +40,38 @@ export interface PersonalFile {
   goals: Record<string, unknown>[];
 }
 
+/** Erlaubte Felder in einem Habit-Update. */
+export const HABIT_UPDATE_FIELDS = ['name', 'period', 'targetCount', 'unit', 'measure', 'inputType', 'weekdays', 'active'] as const;
+export type HabitPatch = { id: string } & Partial<Record<(typeof HABIT_UPDATE_FIELDS)[number], unknown>>;
+
+export interface UpdateFile {
+  kind: typeof UPDATE_KIND;
+  version: number;
+  habits: HabitPatch[];
+}
+
 export type ImportDetection =
   | { kind: 'backup'; file: BackupFile }
   | { kind: 'personal'; file: PersonalFile }
+  | { kind: 'update'; file: UpdateFile }
   | { kind: 'invalid'; error: string };
+
+/** Prüft ein Habit-Update; Rückgabe: Fehlertext oder null. */
+function checkHabitPatch(p: unknown, i: number): string | null {
+  if (!isObject(p) || typeof p.id !== 'string' || !p.id) return `Update Eintrag ${i + 1}: id fehlt.`;
+  for (const key of Object.keys(p)) {
+    if (key !== 'id' && !(HABIT_UPDATE_FIELDS as readonly string[]).includes(key)) return `Update "${p.id}": unbekanntes Feld "${key}".`;
+  }
+  if (p.weekdays !== undefined && !(Array.isArray(p.weekdays) && p.weekdays.every((d) => Number.isInteger(d) && d >= 1 && d <= 7))) {
+    return `Update "${p.id}": weekdays muss eine Liste von 1 (Mo) bis 7 (So) sein.`;
+  }
+  if (p.targetCount !== undefined && !(typeof p.targetCount === 'number' && p.targetCount > 0)) return `Update "${p.id}": targetCount muss grösser als 0 sein.`;
+  if (p.period !== undefined && p.period !== 'week' && p.period !== 'month') return `Update "${p.id}": period muss week oder month sein.`;
+  if (p.measure !== undefined && p.measure !== 'count' && p.measure !== 'sum') return `Update "${p.id}": measure muss count oder sum sein.`;
+  if (p.inputType !== undefined && !['check', 'number', 'checkin'].includes(String(p.inputType))) return `Update "${p.id}": unbekannte Eingabeart.`;
+  if (p.name !== undefined && !(typeof p.name === 'string' && p.name.trim())) return `Update "${p.id}": name ist leer.`;
+  return null;
+}
 
 /** Pflichtfelder pro Tabelle (Primärschlüssel und Felder, ohne die die App nicht funktioniert). */
 const REQUIRED: Record<TableName, string[]> = {
@@ -114,7 +144,17 @@ export function detectImport(json: unknown, currentSchemaVersion: number): Impor
     };
   }
 
-  return { kind: 'invalid', error: 'Unbekanntes Dateiformat. Erwartet wird ein VisionGym-Backup oder personal.json.' };
+  if (json.kind === UPDATE_KIND) {
+    const habits = json.habits ?? [];
+    if (!Array.isArray(habits)) return { kind: 'invalid', error: '"habits" ist keine Liste.' };
+    for (let i = 0; i < habits.length; i++) {
+      const err = checkHabitPatch(habits[i], i);
+      if (err) return { kind: 'invalid', error: err };
+    }
+    return { kind: 'update', file: { kind: UPDATE_KIND, version: Number(json.version ?? 1), habits: habits as HabitPatch[] } };
+  }
+
+  return { kind: 'invalid', error: 'Unbekanntes Dateiformat. Erwartet wird ein VisionGym-Backup, personal.json oder eine Update-Datei.' };
 }
 
 /** Dateiname für den Export, z. B. 'visiongym-backup-2026-12-01.json'. */

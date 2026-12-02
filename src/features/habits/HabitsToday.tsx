@@ -3,8 +3,7 @@ import { useState } from 'react';
 import { navigate } from '../../app/navigation';
 import { habitRepo } from '../../data/habitRepo';
 import { workoutRepo } from '../../data/workoutRepo';
-import { amountInPeriod, habitBalance, isDueToday, loggedOn, type WO } from '../../domain/habits';
-import { isoWeekday } from '../../domain/dates';
+import { amountInPeriod, habitBalance, isDueToday, isScheduledOn, loggedOn, type WO } from '../../domain/habits';
 import type { Habit, HabitLog } from '../../domain/types';
 import { Card, SectionTitle } from '../../ui/components';
 import { IconCheck } from '../../ui/icons';
@@ -22,12 +21,12 @@ export function HabitsToday({ today }: { today: string }) {
   const manual = habits.filter((h) => h.active && h.source === 'manual');
   if (manual.length === 0) return null;
 
-  const onDay = (h: Habit) => h.weekdays.length === 0 || h.weekdays.includes(isoWeekday(today));
-  const weekly = manual.filter((h) => h.period === 'week' && (isDueToday(h, logs, workouts, today) || loggedOn(h, logs, today)));
-  const monthly = manual.filter(
-    (h) => h.period === 'month' && onDay(h) && (isDueToday(h, logs, workouts, today) || loggedOn(h, logs, today)),
-  );
-  const openThisWeek = manual.filter((h) => h.period === 'week' && !weekly.includes(h) && amountInPeriod(h, logs, workouts, today) < h.targetCount).length;
+  // Nur, was heute eingeplant ist (oder heute schon erledigt wurde). Verpasstes und Habits ohne Tage erscheinen nicht.
+  const forToday = (h: Habit) => isDueToday(h, logs, workouts, today) || loggedOn(h, logs, today);
+  const weekly = manual.filter((h) => h.period === 'week' && forToday(h));
+  const monthly = manual.filter((h) => h.period === 'month' && forToday(h));
+  const withoutDays = manual.filter((h) => h.weekdays.length === 0).length;
+  const doneForToday = manual.filter((h) => isScheduledOn(h, today) && amountInPeriod(h, logs, workouts, today) >= h.targetCount).length;
 
   return (
     <Card>
@@ -39,7 +38,8 @@ export function HabitsToday({ today }: { today: string }) {
       </div>
       {weekly.length === 0 && monthly.length === 0 ? (
         <p className="text-muted" data-testid="habits-none">
-          Heute ist nichts fällig.{openThisWeek > 0 ? ` ${openThisWeek} ${openThisWeek === 1 ? 'Habit ist' : 'Habits sind'} an anderen Tagen geplant.` : ''}
+          Heute ist nichts geplant{doneForToday > 0 ? ' – oder das Wochenziel ist schon erreicht' : ''}.
+          {withoutDays > 0 ? ` ${withoutDays} ${withoutDays === 1 ? 'Habit hat' : 'Habits haben'} noch keine Wochentage.` : ''}
         </p>
       ) : (
         <ul className="flex flex-col divide-y divide-line" data-testid="habits-today">

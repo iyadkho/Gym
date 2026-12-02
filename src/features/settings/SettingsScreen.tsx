@@ -92,6 +92,19 @@ export function SettingsScreen() {
         if (!ok) return;
         await backupRepo.replaceWithBackup(detected.file);
         setMessage({ tone: 'ok', text: 'Backup eingespielt. Alle Daten wurden ersetzt.' });
+      } else if (detected.kind === 'update') {
+        const ok = window.confirm(
+          `Update einspielen?\n\n${detected.file.habits.length} Habits werden angepasst (z. B. Wochentage). ` +
+            'Nur die Felder in der Datei ändern sich, Einträge und übrige Einstellungen bleiben.',
+        );
+        if (!ok) return;
+        const res = await backupRepo.applyUpdate(detected.file);
+        setMessage({
+          tone: res.missing.length ? 'error' : 'ok',
+          text:
+            `${plural(res.updated.length, 'Habit', 'Habits')} aktualisiert.` +
+            (res.missing.length ? ` Nicht gefunden (zuerst personal.json importieren?): ${res.missing.join(', ')}.` : ''),
+        });
       } else {
         const ok = window.confirm(
           `personal.json importieren?\n\n${detected.file.habits.length} Habits und ${detected.file.goals.length} Ziele werden hinzugefügt. ` +
@@ -141,7 +154,7 @@ export function SettingsScreen() {
       <Card>
         <SectionTitle>Import</SectionTitle>
         <p className="text-sm text-muted">
-          Ein Backup ersetzt alle Daten. personal.json fügt nur Habits und Ziele hinzu.
+          Ein Backup ersetzt alle Daten. personal.json fügt Habits und Ziele hinzu. Eine Update-Datei ändert nur einzelne Einstellungen.
         </p>
         <input
           ref={fileInput}

@@ -52,3 +52,17 @@ describe('backupFileName', () => {
     expect(backupFileName('2026-12-01')).toBe('visiongym-backup-2026-12-01.json');
   });
 });
+
+describe('Update-Datei (nur einzelne Felder ändern)', () => {
+  it('erkennt ein gültiges Update', () => {
+    const res = detectImport({ kind: 'visiongym-update', version: 1, habits: [{ id: 'h1', weekdays: [2, 4], targetCount: 2 }] }, 3);
+    expect(res.kind).toBe('update');
+  });
+
+  it('lehnt unbekannte Felder und falsche Wochentage ab', () => {
+    expect(detectImport({ kind: 'visiongym-update', habits: [{ id: 'h1', farbe: 'rot' }] }, 3).kind).toBe('invalid');
+    expect(detectImport({ kind: 'visiongym-update', habits: [{ id: 'h1', weekdays: [0, 8] }] }, 3).kind).toBe('invalid');
+    expect(detectImport({ kind: 'visiongym-update', habits: [{ weekdays: [1] }] }, 3).kind).toBe('invalid');
+    expect(detectImport({ kind: 'visiongym-update', habits: [{ id: 'h1', targetCount: 0 }] }, 3).kind).toBe('invalid');
+  });
+});

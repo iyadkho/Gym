@@ -8,3 +8,4 @@ coverage/
 personal.json
 **/personal.json
 docs/spec.private.md
+**/personal-update*.json

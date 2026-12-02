@@ -142,7 +142,11 @@ function HabitCard({ habit, logs, workouts, today, onOpen }: { habit: Habit; log
           <p className="text-lg font-semibold">{habit.name}</p>
           <p className="text-sm text-muted">
             {targetText(habit)}
-            {habit.source === 'workouts' ? ' · automatisch' : habit.weekdays.length ? ` · ${habit.weekdays.map(weekdayShort).join(', ')}` : ''}
+            {habit.source === 'workouts'
+              ? ' · automatisch'
+              : habit.weekdays.length
+                ? ` · ${habit.weekdays.map(weekdayShort).join(', ')}`
+                : ' · keine Tage (nicht auf „Heute“)'}
           </p>
         </div>
         <span className={`text-xs rounded-full px-2 py-1 shrink-0 ${balanceClass(balance)}`} data-testid={`balance-${habit.name}`}>
@@ -474,7 +478,7 @@ function HabitForm({
             />
           </div>
           <div className="text-sm text-muted">
-            Wochentage (keine = jeden Tag, bis das Ziel erreicht ist)
+            Wochentage (an diesen Tagen erscheint der Habit auf „Heute“; ohne Tage nur hier im Habits-Tab)
             <div className="mt-1 grid grid-cols-7 gap-1" role="group" aria-label="Wochentage">
               {WEEKDAYS.map((d) => (
                 <button

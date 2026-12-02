@@ -270,3 +270,20 @@ describe('Habits (habitRepo)', () => {
     expect(await repo.logsFor(h.id)).toHaveLength(1);
   });
 });
+
+describe('Update-Import (backupRepo.applyUpdate)', () => {
+  it('ändert nur die enthaltenen Felder, Einträge bleiben, unbekannte ids werden gemeldet', async () => {
+    const { createHabitRepo } = await import('./habitRepo');
+    const habits = createHabitRepo(db);
+    const h = await habits.create({ name: 'Fokus-Fremdsprache', period: 'week', targetCount: 3, unit: 'Minuten', measure: 'count', inputType: 'number', weekdays: [] });
+    await habits.logOn(h.id, '2027-01-05', 25);
+    const res = await createBackupRepo(db).applyUpdate({
+      kind: 'visiongym-update',
+      version: 1,
+      habits: [{ id: h.id, name: 'Französisch', targetCount: 2, weekdays: [2, 4] }, { id: 'gibt-es-nicht', weekdays: [1] }],
+    });
+    expect(res).toEqual({ updated: ['Französisch'], missing: ['gibt-es-nicht'] });
+    expect(await habits.get(h.id)).toMatchObject({ name: 'Französisch', targetCount: 2, weekdays: [2, 4], unit: 'Minuten', inputType: 'number' });
+    expect(await habits.logsFor(h.id)).toHaveLength(1);
+  });
+});

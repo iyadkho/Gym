@@ -69,7 +69,7 @@ Persönliche Werte (Einkommen, Ziele) stehen bewusst nicht hier.
 - **Migration und Import:** ohne Einheit → `check`, Wochen-Check-in → `checkin`, sonst `number`. Messgrösse jeweils `count`.
 
 ### Regeln
-- **Fällig heute:** aktiv, manuell, heute noch nicht erledigt, Ziel der Periode offen, und heute ist ein gewählter Wochentag (oder keiner ist gewählt).
+- **Fällig heute** (geändert am 2.12.2026): aktiv, manuell, **heute eingeplant** (Wochentag gewählt), heute noch nicht erledigt und Ziel der Periode offen. Verpasste Tage erscheinen nicht. Habits ohne Wochentage stehen nur im Habits-Tab, dort mit dem Hinweis „keine Tage“.
 - **Höchstens ein Eintrag pro Habit und Tag.** Ein erneuter Tipp macht ihn rückgängig, nach Bestätigung.
 - **Quote:** Menge geteilt durch Ziel, höchstens 100 % (Spec). Krafttraining zählt abgeschlossene Workouts.
 - **Streak:**
@@ -88,3 +88,7 @@ Persönliche Werte (Einkommen, Ziele) stehen bewusst nicht hier.
 - **Navigation:** Heute · Training · Habits · Dashboard. Die Einstellungen liegen hinter dem Zahnrad auf „Heute“, so ist in Phase 4 Platz für „Ziele“.
 - **Heute:** Abschnitt „Habits heute“ mit den fälligen und den heute erledigten Habits. Monats-Habits stehen kompakt unter „Diesen Monat“. Krafttraining erscheint nicht, es zählt automatisch.
 - **Habits:** Quote, Serie, Bilanz und die letzten 8 Perioden als Punkte. Habits lassen sich bearbeiten, pausieren und fortsetzen. Einträge kann man für vergangene Tage nachtragen, ändern und löschen.
+
+### Update-Datei (2.12.2026)
+- Neues Importformat `visiongym-update`: Es ändert nur die enthaltenen Felder bestehender Habits (name, period, targetCount, unit, measure, inputType, weekdays, active). Einträge und alle übrigen Einstellungen bleiben unverändert. Unbekannte ids werden übersprungen und gemeldet.
+- Die Datei ist persönlich und wird nie committet (`.gitignore`: `personal-update*.json`).

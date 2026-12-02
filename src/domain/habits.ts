@@ -96,15 +96,20 @@ export function loggedOn(habit: Pick<H, 'id'>, logs: HL[], date: DateStr): boole
   return logs.some((l) => l.habitId === habit.id && l.date === date);
 }
 
+/** Ist der Habit für diesen Tag eingeplant? Ohne Wochentage: nie (er steht dann nur im Habits-Tab). */
+export function isScheduledOn(habit: Pick<H, 'weekdays'>, date: DateStr): boolean {
+  return habit.weekdays.includes(isoWeekday(date));
+}
+
 /**
- * Fällig heute: aktiv, manuell, heute noch nicht erledigt, Ziel der Periode noch offen,
- * und heute ist einer der gewählten Wochentage (oder es sind keine gewählt).
+ * Fällig heute: aktiv, manuell, heute eingeplant (Wochentag gewählt), heute noch nicht erledigt
+ * und Ziel der Periode noch offen. Verpasste Tage erscheinen nicht.
  */
 export function isDueToday(habit: H, logs: HL[], workouts: WO[], today: DateStr): boolean {
   if (!habit.active || habit.source !== 'manual') return false;
+  if (!isScheduledOn(habit, today)) return false;
   if (loggedOn(habit, logs, today)) return false;
   if (amountInPeriod(habit, logs, workouts, today) >= habit.targetCount) return false;
-  if (habit.weekdays.length > 0 && !habit.weekdays.includes(isoWeekday(today))) return false;
   return true;
 }
 

@@ -3,8 +3,10 @@ import {
   BACKUP_KIND,
   TABLE_NAMES,
   type BackupFile,
+  HABIT_UPDATE_FIELDS,
   type BackupTables,
   type PersonalFile,
+  type UpdateFile,
 } from '../domain/backup';
 import type { Goal, Habit } from '../domain/types';
 import { db, SCHEMA_VERSION, type VisionGymDB } from './db';
@@ -102,6 +104,30 @@ export function createBackupRepo(database: VisionGymDB = db) {
         await database.habits.bulkPut(habits);
         await database.goals.bulkPut(goals);
         return { habits: habits.length, goals: goals.length, updated };
+      });
+    },
+
+    /**
+     * Teil-Update: ändert nur die enthaltenen Felder bestehender Habits (z. B. Wochentage).
+     * Unbekannte ids werden übersprungen und gemeldet; Einträge und übrige Einstellungen bleiben unverändert.
+     */
+    async applyUpdate(file: UpdateFile): Promise<{ updated: string[]; missing: string[] }> {
+      const at = nowIso();
+      return database.transaction('rw', database.habits, async () => {
+        const updated: string[] = [];
+        const missing: string[] = [];
+        for (const patch of file.habits) {
+          const existing = await database.habits.get(patch.id);
+          if (!existing) {
+            missing.push(patch.id);
+            continue;
+          }
+          const changes: Record<string, unknown> = {};
+          for (const key of HABIT_UPDATE_FIELDS) if (patch[key] !== undefined) changes[key] = patch[key];
+          await database.habits.update(patch.id, { ...changes, updatedAt: at });
+          updated.push(String(changes.name ?? existing.name));
+        }
+        return { updated, missing };
       });
     },
 

@@ -99,24 +99,30 @@ describe('Streak', () => {
   });
 });
 
-describe('Fällig heute (Donnerstag)', () => {
-  it('ohne Wochentage: fällig, solange das Wochenziel offen ist', () => {
-    expect(isDueToday(EN, LOGS, WORKOUTS, TODAY)).toBe(true);
+describe('Fällig heute (Donnerstag) – nur was heute eingeplant ist', () => {
+  const EN_DO = { ...EN, weekdays: [2, 4] as Weekday[] }; // Di + Do
+
+  it('ohne Wochentage: nie auf "Heute" (nur im Habits-Tab)', () => {
+    expect(isDueToday(EN, LOGS, WORKOUTS, TODAY)).toBe(false);
   });
 
   it('mit Wochentagen: nur an diesen Tagen', () => {
     expect(isDueToday({ ...EN, weekdays: [2, 6] as Weekday[] }, LOGS, WORKOUTS, TODAY)).toBe(false);
-    expect(isDueToday({ ...EN, weekdays: [4] as Weekday[] }, LOGS, WORKOUTS, TODAY)).toBe(true);
+    expect(isDueToday(EN_DO, LOGS, WORKOUTS, TODAY)).toBe(true);
+  });
+
+  it('verpasst (Dienstag) erscheint am Mittwoch nicht', () => {
+    expect(isDueToday(EN_DO, [], WORKOUTS, '2027-01-13')).toBe(false);
   });
 
   it('heute schon erledigt oder Ziel erreicht → nicht fällig', () => {
-    expect(isDueToday(EN, [...LOGS, log('en', TODAY)], WORKOUTS, TODAY)).toBe(false);
-    expect(isDueToday(EN, LOGS, WORKOUTS, '2027-01-08')).toBe(false); // Woche 4.1. schon 2/2
+    expect(isDueToday(EN_DO, [...LOGS, log('en', TODAY)], WORKOUTS, TODAY)).toBe(false);
+    expect(isDueToday({ ...EN, weekdays: [5] as Weekday[] }, LOGS, WORKOUTS, '2027-01-08')).toBe(false); // Woche 4.1. schon 2/2
   });
 
   it('pausiert oder automatisch (Krafttraining) → nie fällig', () => {
-    expect(isDueToday({ ...EN, active: false }, LOGS, WORKOUTS, TODAY)).toBe(false);
-    expect(isDueToday(GYM, [], WORKOUTS, TODAY)).toBe(false);
+    expect(isDueToday({ ...EN_DO, active: false }, LOGS, WORKOUTS, TODAY)).toBe(false);
+    expect(isDueToday({ ...GYM, weekdays: [4] as Weekday[] }, [], WORKOUTS, TODAY)).toBe(false);
   });
 });
 
