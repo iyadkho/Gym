@@ -5,7 +5,7 @@ import { addDays, isoWeekday, toZurichDate, weekStart } from './dates';
 import type { DateStr, Habit, HabitLog, Workout } from './types';
 
 export type H = Pick<Habit, 'id' | 'period' | 'targetCount' | 'source' | 'measure' | 'weekdays' | 'active' | 'createdAt'>;
-export type HL = Pick<HabitLog, 'habitId' | 'date' | 'value'>;
+export type HL = Pick<HabitLog, 'habitId' | 'date' | 'value'> & { mini?: boolean };
 export type WO = Pick<Workout, 'date' | 'finishedAt'>;
 
 // ---------------------------------------------------------------------------
@@ -56,7 +56,8 @@ export function habitStartDate(habit: H, logs: HL[]): DateStr {
  */
 export function amountBetween(habit: H, logs: HL[], workouts: WO[], from: DateStr, to: DateStr): number {
   if (habit.source === 'workouts') return workouts.filter((w) => w.finishedAt && w.date >= from && w.date <= to).length;
-  const inRange = logs.filter((l) => l.habitId === habit.id && l.date >= from && l.date <= to);
+  // Mini-Versionen zählen nicht für Quote und Bilanz (ehrliche Zahlen), nur als Stimme und gegen 'zweimal aussetzen'.
+  const inRange = logs.filter((l) => l.habitId === habit.id && !l.mini && l.date >= from && l.date <= to);
   return habit.measure === 'sum' ? inRange.reduce((s, l) => s + (l.value ?? 0), 0) : inRange.length;
 }
 
@@ -197,4 +198,55 @@ export function describeTarget(habit: Pick<H, 'period' | 'targetCount' | 'measur
   const per = habit.period === 'week' ? 'pro Woche' : 'pro Monat';
   if (habit.measure === 'sum') return `${fmt(habit.targetCount)}${habit.unit ? ` ${habit.unit}` : ''} ${per}`;
   return `${fmt(habit.targetCount)}× ${per}`;
+}
+
+// ---------------------------------------------------------------------------
+// 1%-Methode: Stimmen, nie zweimal aussetzen, Goldlöckchen
+// ---------------------------------------------------------------------------
+
+/**
+ * Identität (Kap. 2): Jeder Eintrag – auch die Mini-Version – ist eine Stimme dafür, wer du sein willst.
+ * Krafttraining: jede abgeschlossene Einheit. Optional nur ab `from` (z. B. dieses Jahr).
+ */
+export function identityVotes(habit: H, logs: HL[], workouts: WO[], from: DateStr = '0000-01-01'): number {
+  if (habit.source === 'workouts') return workouts.filter((w) => w.finishedAt && w.date >= from).length;
+  return logs.filter((l) => l.habitId === habit.id && l.date >= from).length;
+}
+
+/**
+ * Nie zweimal hintereinander aussetzen (Kap. 16): Wurde die letzte eingeplante Gelegenheit vor heute verpasst?
+ * Verpasst = an dem Tag kein Eintrag (auch keine Mini-Version) und das Ziel jener Periode ist nicht erreicht.
+ * Nur für Habits mit Wochentagen; Tage vor dem Beginn des Habits zählen nicht.
+ */
+export function missedLastTime(habit: H, logs: HL[], workouts: WO[], today: DateStr): boolean {
+  if (habit.source !== 'manual' || habit.weekdays.length === 0) return false;
+  const start = habitStartDate(habit, logs);
+  for (let d = addDays(today, -1), i = 0; i < 31 && d >= start; d = addDays(d, -1), i++) {
+    if (!habit.weekdays.includes(isoWeekday(d))) continue;
+    if (loggedOn(habit, logs, d)) return false;
+    return amountInPeriod(habit, logs, workouts, d) < habit.targetCount;
+  }
+  return false;
+}
+
+export type GoldilocksHint = 'raise' | 'lower' | null;
+
+/**
+ * Goldlöckchen-Regel (Kap. 19): Motivation ist am grössten am Rand der eigenen Fähigkeiten.
+ * - 4 abgeschlossene Perioden in Folge mit 100 % → Ziel leicht erhöhen?
+ * - 3 abgeschlossene Perioden in Folge unter 50 % → Mini-Version oder Ziel senken?
+ * Nur ein Vorschlag; die laufende Periode zählt nicht.
+ */
+export function goldilocks(habit: H, logs: HL[], workouts: WO[], today: DateStr): GoldilocksHint {
+  if (!habit.active) return null;
+  const first = periodStart(habitStartDate(habit, logs), habit.period);
+  const quotas: number[] = [];
+  let p = previousPeriodStart(periodStart(today, habit.period), habit.period);
+  while (p >= first && quotas.length < 4) {
+    quotas.push(habitQuota(amountInPeriod(habit, logs, workouts, p), habit.targetCount));
+    p = previousPeriodStart(p, habit.period);
+  }
+  if (quotas.length >= 4 && quotas.every((q) => q >= 1)) return 'raise';
+  if (quotas.length >= 3 && quotas.slice(0, 3).every((q) => q < 0.5)) return 'lower';
+  return null;
 }

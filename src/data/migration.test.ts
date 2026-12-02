@@ -109,3 +109,25 @@ describe('Migration auf Schema v3 (Habits)', () => {
     }
   });
 });
+
+describe('Migration auf Schema v4 (1%-Methode, Routinen)', () => {
+  it('Habits bekommen leere 1%-Felder, Einträge sind keine Mini-Versionen, neue Tabellen existieren', async () => {
+    const v1 = new Dexie('mig-v4');
+    v1.version(1).stores({ habits: 'id', habitLogs: 'id, habitId, date', exercises: 'id', planDays: 'id', workouts: 'id' });
+    await v1.open();
+    await v1.table('habits').add({ id: 'h', name: 'Englisch', period: 'week', targetCount: 1, unit: 'Minuten', source: 'manual', active: true, ...ts });
+    await v1.table('habitLogs').add({ id: 'l', habitId: 'h', date: '2026-12-01', value: 20, note: '', ...ts });
+    v1.close();
+    const db = new VisionGymDB('mig-v4');
+    await db.open();
+    try {
+      expect(await db.habits.get('h')).toMatchObject({ identity: null, cue: null, timeOfDay: null, miniVersion: null, inputType: 'number', weekdays: [] });
+      expect(await db.habitLogs.get('l')).toMatchObject({ mini: false, value: 20 });
+      expect(await db.routines.count()).toBe(0);
+      expect(await db.journalEntries.count()).toBe(0);
+      expect(await db.adhkarCounts.count()).toBe(0);
+    } finally {
+      await db.delete();
+    }
+  });
+});

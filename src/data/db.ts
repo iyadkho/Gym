@@ -1,7 +1,14 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type {
   BodyWeight,
+  Dhikr,
+  DhikrCount,
   Exercise,
+  JournalEntry,
+  JournalTemplate,
+  Routine,
+  RoutineLog,
+  RoutineStep,
   Goal,
   GoalMeasurement,
   Habit,
@@ -12,13 +19,13 @@ import type {
   Setting,
   Workout,
 } from '../domain/types';
-import { upgradeHabitV3, upgradePlanDayV2, upgradeWorkoutV2, withDipsMaschine } from './migrations';
+import { upgradeHabitLogV4, upgradeHabitV3, upgradeHabitV4, upgradePlanDayV2, upgradeWorkoutV2, withDipsMaschine } from './migrations';
 
 /**
  * Aktuelle Schema-Version. Spätere Phasen erhöhen sie und hängen unten eine
  * weitere `this.version(n)` mit Migration an; bestehende Daten bleiben erhalten.
  */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export const DB_NAME = 'visiongym';
 
@@ -34,6 +41,13 @@ export class VisionGymDB extends Dexie {
   goalMeasurements!: EntityTable<GoalMeasurement, 'id'>;
   settings!: EntityTable<Setting, 'key'>;
   bodyWeights!: EntityTable<BodyWeight, 'id'>;
+  routines!: EntityTable<Routine, 'id'>;
+  routineSteps!: EntityTable<RoutineStep, 'id'>;
+  routineLogs!: EntityTable<RoutineLog, 'id'>;
+  journalTemplates!: EntityTable<JournalTemplate, 'id'>;
+  journalEntries!: EntityTable<JournalEntry, 'id'>;
+  adhkar!: EntityTable<Dhikr, 'id'>;
+  adhkarCounts!: EntityTable<DhikrCount, 'id'>;
 
   constructor(name = DB_NAME) {
     super(name);
@@ -73,6 +87,26 @@ export class VisionGymDB extends Dexie {
       .upgrade(async (tx) => {
         await tx.table('habits').toCollection().modify((h: Record<string, unknown>) => {
           Object.assign(h, upgradeHabitV3(h));
+        });
+      });
+
+    // v4 (Phase 4): 1%-Methode bei Habits, Routinen, Journal, Adhkar.
+    this.version(4)
+      .stores({
+        routines: 'id',
+        routineSteps: 'id, routineId',
+        routineLogs: 'id, routineId, date',
+        journalTemplates: 'id',
+        journalEntries: 'id, date, kind',
+        adhkar: 'id, collection',
+        adhkarCounts: 'id, date, dhikrId',
+      })
+      .upgrade(async (tx) => {
+        await tx.table('habits').toCollection().modify((h: Record<string, unknown>) => {
+          Object.assign(h, upgradeHabitV4(h));
+        });
+        await tx.table('habitLogs').toCollection().modify((l: Record<string, unknown>) => {
+          Object.assign(l, upgradeHabitLogV4(l));
         });
       });
   }

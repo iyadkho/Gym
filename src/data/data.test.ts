@@ -163,8 +163,8 @@ describe('Export und Import', () => {
     const detected = detectImport(personal, SCHEMA_VERSION);
     if (detected.kind !== 'personal') throw new Error('nicht erkannt');
     const repo = createBackupRepo(db);
-    expect(await repo.importPersonal(detected.file)).toEqual({ habits: 1, goals: 1, updated: 0 });
-    expect(await repo.importPersonal(detected.file)).toEqual({ habits: 1, goals: 1, updated: 2 });
+    expect(await repo.importPersonal(detected.file)).toMatchObject({ added: 2, completed: 0, habits: 1, goals: 1 });
+    expect(await repo.importPersonal(detected.file)).toMatchObject({ added: 0, completed: 0 }); // keine Duplikate, nichts geändert
     expect(await db.habits.count()).toBe(1);
     expect(await db.goals.get('goal-einkommen-2030')).toMatchObject({ status: 'active', milestones: [{ year: 2028, value: 2 }], stretchValue: null });
     expect(await db.habits.get('habit-englisch')).toMatchObject({ source: 'manual', active: true });
@@ -285,5 +285,36 @@ describe('Update-Import (backupRepo.applyUpdate)', () => {
     expect(res).toEqual({ updated: ['Französisch'], missing: ['gibt-es-nicht'] });
     expect(await habits.get(h.id)).toMatchObject({ name: 'Französisch', targetCount: 2, weekdays: [2, 4], unit: 'Minuten', inputType: 'number' });
     expect(await habits.logsFor(h.id)).toHaveLength(1);
+  });
+});
+
+describe('personal.json v2: nicht überschreibender Import', () => {
+  it('eigene Änderungen bleiben, leere Felder werden ergänzt, neue Inhalte (Routinen, Journal, Adhkar, Code) kommen dazu', async () => {
+    const repo = createBackupRepo(db);
+    const v1 = detectImport({ kind: PERSONAL_KIND, version: 1, habits: [{ id: 'habit-lesen', name: 'Lesen', period: 'week', targetCount: 70, unit: 'Seiten' }], goals: [] }, SCHEMA_VERSION);
+    if (v1.kind !== 'personal') throw new Error('v1');
+    await repo.importPersonal(v1.file);
+    await db.habits.update('habit-lesen', { name: 'Lesen (Sachbuch)', weekdays: [1, 3] }); // in der App geändert
+
+    const v2 = detectImport({
+      kind: PERSONAL_KIND,
+      version: 2,
+      habits: [{ id: 'habit-lesen', name: 'Lesen', period: 'week', targetCount: 70, unit: 'Seiten', weekdays: [1, 2, 3, 4, 5, 6, 7], identity: 'Ich bin ein Leser', miniVersion: '1 Seite' }],
+      goals: [],
+      routines: [{ id: 'routine-morgen', name: 'Morgenroutine', timeOfDay: 'morning', startDate: '2026-12-07', stages: [{ fromWeek: 1, start: '06:00', end: '06:45' }],
+        steps: [{ id: 'rs-1', phase: 'Aktivierung', label: 'Aufstehen ohne Snooze', order: 1 }] }],
+      journalTemplates: [{ id: 'morning', title: 'Morning Journal', questions: [{ id: 'q1', text: 'Wofür bin ich dankbar?' }] }],
+      adhkar: [{ id: 'dhikr-1', collection: 'morgen', title: 'Ayat al-Kursi', transliteration: 'Allahu la ilaha …', repeat: 1 }],
+      settings: { personalCode: { title: 'MY PERSONAL CODE', subtitle: '', principles: ['Ich halte Versprechen.'], motto: '' } },
+    }, SCHEMA_VERSION);
+    if (v2.kind !== 'personal') throw new Error(v2.kind === 'invalid' ? v2.error : 'v2');
+    const res = await repo.importPersonal(v2.file);
+    expect(res).toMatchObject({ added: 5, completed: 1, routines: 1, steps: 1, adhkar: 1, settings: 1 });
+
+    const lesen = await db.habits.get('habit-lesen');
+    expect(lesen).toMatchObject({ name: 'Lesen (Sachbuch)', weekdays: [1, 3], identity: 'Ich bin ein Leser', miniVersion: '1 Seite' });
+    expect(await db.routineSteps.get('rs-1')).toMatchObject({ routineId: 'routine-morgen', active: true, link: null, habitId: null });
+    expect(await db.routines.get('routine-morgen')).toMatchObject({ targetPct: 80, active: true });
+    expect((await db.settings.get('personalCode'))?.value).toMatchObject({ principles: ['Ich halte Versprechen.'] });
   });
 });

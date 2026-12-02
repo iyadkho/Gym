@@ -8,11 +8,76 @@ import {
   type PersonalFile,
   type UpdateFile,
 } from '../domain/backup';
-import type { Goal, Habit } from '../domain/types';
 import { db, SCHEMA_VERSION, type VisionGymDB } from './db';
-import { upgradeBackupTables, upgradeHabitV3 } from './migrations';
+import { upgradeBackupTables, upgradeHabitV3, upgradeHabitV4 } from './migrations';
 import { createSettingsRepo, SETTING_KEYS } from './settingsRepo';
 import { nowIso } from './util';
+
+type Row = Record<string, unknown>;
+type Table = { get: (key: string) => Promise<unknown>; put: (row: unknown) => Promise<unknown> };
+
+export interface PersonalImportResult {
+  /** Neu angelegte Datensätze. */
+  added: number;
+  /** Bestehende Datensätze, bei denen leere Felder ergänzt wurden. */
+  completed: number;
+  habits: number;
+  goals: number;
+  routines: number;
+  steps: number;
+  journalTemplates: number;
+  adhkar: number;
+  settings: number;
+}
+
+function isEmpty(v: unknown): boolean {
+  return v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
+}
+
+/** Ergänzt bei einem bestehenden Datensatz nur Felder, die noch leer sind. */
+export function mergeMissing(existing: Row, incoming: Row): [Row, boolean] {
+  const out: Row = { ...existing };
+  let changed = false;
+  for (const [k, v] of Object.entries(incoming)) {
+    if (k === 'createdAt' || k === 'updatedAt') continue;
+    if (isEmpty(existing[k]) && !isEmpty(v)) {
+      out[k] = v;
+      changed = true;
+    }
+  }
+  return [out, changed];
+}
+
+function normalizeHabit(raw: Row): Row {
+  const h = upgradeHabitV4(upgradeHabitV3(raw));
+  return { source: 'manual', active: true, unit: null, ...h, id: String(h.id), targetCount: Number(h.targetCount) };
+}
+
+function normalizeGoal(g: Row): Row {
+  return {
+    area: '',
+    unit: null,
+    startValue: null,
+    targetValue: null,
+    stretchValue: null,
+    status: 'active',
+    milestones: [],
+    ...g,
+    id: String(g.id),
+  };
+}
+
+function normalizeRoutine(r: Row): Row {
+  return { order: 1, targetPct: 80, stages: [], active: true, ...r, id: String(r.id) };
+}
+
+function normalizeStep(s: Row, routineId: string): Row {
+  return { details: null, link: null, habitId: null, active: true, order: 1, ...s, routineId, id: String(s.id) };
+}
+
+function normalizeDhikr(d: Row): Row {
+  return { translation: null, repeat: 1, link: null, order: 1, ...d, id: String(d.id) };
+}
 
 /** Einstellungen, die nur den Moment betreffen und nicht ins Backup gehören. */
 const TRANSIENT_SETTINGS = new Set<string>([SETTING_KEYS.restTimer]);
@@ -52,58 +117,68 @@ export function createBackupRepo(database: VisionGymDB = db) {
     },
 
     /**
-     * Fügt Habits und Ziele aus personal.json hinzu. Trainingsdaten bleiben unberührt.
-     * Einträge mit gleicher id werden aktualisiert (mehrfaches Importieren erzeugt keine Duplikate).
+     * personal.json einspielen (nicht überschreibend):
+     * - neue Einträge (unbekannte id) werden angelegt,
+     * - bestehende Einträge werden nur dort ergänzt, wo ein Feld noch leer ist.
+     * Was du in der App geändert hast, bleibt also erhalten. Trainingsdaten bleiben unberührt.
      */
-    async importPersonal(file: PersonalFile): Promise<{ habits: number; goals: number; updated: number }> {
+    async importPersonal(file: PersonalFile): Promise<PersonalImportResult> {
       const at = nowIso();
-      return database.transaction('rw', database.habits, database.goals, async () => {
-        let updated = 0;
-        const habits: Habit[] = [];
+      const result: PersonalImportResult = { added: 0, completed: 0, habits: 0, goals: 0, routines: 0, steps: 0, journalTemplates: 0, adhkar: 0, settings: 0 };
+      const tables = [
+        database.habits,
+        database.goals,
+        database.routines,
+        database.routineSteps,
+        database.journalTemplates,
+        database.adhkar,
+        database.settings,
+      ];
+      return database.transaction('rw', tables, async () => {
+        async function upsert(table: Table, row: Row, key = 'id'): Promise<void> {
+          const existing = (await table.get(String(row[key]))) as Row | undefined;
+          if (!existing) {
+            await table.put({ ...row, createdAt: at, updatedAt: at });
+            result.added++;
+            return;
+          }
+          const [merged, changed] = mergeMissing(existing, row);
+          if (changed) {
+            await table.put({ ...merged, updatedAt: at });
+            result.completed++;
+          }
+        }
+
         for (const raw of file.habits) {
-          const h = upgradeHabitV3(raw);
-          const existing = await database.habits.get(String(h.id));
-          if (existing) updated++;
-          habits.push({
-            ...(h as object),
-            weekdays: h.weekdays as Habit['weekdays'],
-            inputType: h.inputType as Habit['inputType'],
-            measure: h.measure as Habit['measure'],
-            id: String(h.id),
-            name: String(h.name),
-            period: h.period as Habit['period'],
-            targetCount: Number(h.targetCount),
-            unit: (h.unit as string | null | undefined) ?? null,
-            source: (h.source as Habit['source'] | undefined) ?? 'manual',
-            active: (h.active as boolean | undefined) ?? true,
-            createdAt: existing?.createdAt ?? at,
-            updatedAt: at,
-          });
+          await upsert(database.habits as unknown as Table, normalizeHabit(raw));
+          result.habits++;
         }
-        const goals: Goal[] = [];
-        for (const g of file.goals) {
-          const existing = await database.goals.get(String(g.id));
-          if (existing) updated++;
-          goals.push({
-            ...(g as object),
-            id: String(g.id),
-            title: String(g.title),
-            area: (g.area as string | undefined) ?? '',
-            type: g.type as Goal['type'],
-            unit: (g.unit as string | null | undefined) ?? null,
-            startValue: (g.startValue as number | null | undefined) ?? null,
-            targetValue: (g.targetValue as number | null | undefined) ?? null,
-            stretchValue: (g.stretchValue as number | null | undefined) ?? null,
-            deadline: String(g.deadline),
-            status: (g.status as Goal['status'] | undefined) ?? 'active',
-            milestones: (g.milestones as Goal['milestones'] | undefined) ?? [],
-            createdAt: existing?.createdAt ?? at,
-            updatedAt: at,
-          });
+        for (const raw of file.goals) {
+          await upsert(database.goals as unknown as Table, normalizeGoal(raw));
+          result.goals++;
         }
-        await database.habits.bulkPut(habits);
-        await database.goals.bulkPut(goals);
-        return { habits: habits.length, goals: goals.length, updated };
+        for (const raw of file.routines ?? []) {
+          const { steps, ...routine } = raw as Row & { steps?: Row[] };
+          await upsert(database.routines as unknown as Table, normalizeRoutine(routine));
+          result.routines++;
+          for (const step of steps ?? []) {
+            await upsert(database.routineSteps as unknown as Table, normalizeStep(step, String(routine.id)));
+            result.steps++;
+          }
+        }
+        for (const raw of file.journalTemplates ?? []) {
+          await upsert(database.journalTemplates as unknown as Table, { subtitle: '', questions: [], ...raw });
+          result.journalTemplates++;
+        }
+        for (const raw of file.adhkar ?? []) {
+          await upsert(database.adhkar as unknown as Table, normalizeDhikr(raw));
+          result.adhkar++;
+        }
+        for (const [key, value] of Object.entries(file.settings ?? {})) {
+          await upsert(database.settings as unknown as Table, { key, value }, 'key');
+          result.settings++;
+        }
+        return result;
       });
     },
 

@@ -107,14 +107,18 @@ export function SettingsScreen() {
         });
       } else {
         const ok = window.confirm(
-          `personal.json importieren?\n\n${detected.file.habits.length} Habits und ${detected.file.goals.length} Ziele werden hinzugefügt. ` +
-            'Trainingsdaten bleiben unverändert.',
+          `personal.json importieren?\n\nNeue Einträge werden angelegt. Bestehende werden nur dort ergänzt, wo noch etwas fehlt – ` +
+            'deine Änderungen in der App bleiben erhalten. Trainingsdaten bleiben unverändert.',
         );
         if (!ok) return;
         const res = await backupRepo.importPersonal(detected.file);
         setMessage({
           tone: 'ok',
-          text: `${plural(res.habits, 'Habit', 'Habits')} und ${plural(res.goals, 'Ziel', 'Ziele')} importiert${res.updated ? ` (${res.updated} bestehende aktualisiert)` : ''}.`,
+          text:
+            `personal.json importiert: ${res.added} neu, ${res.completed} ergänzt. ` +
+            `(${plural(res.habits, 'Habit', 'Habits')}, ${plural(res.goals, 'Ziel', 'Ziele')}` +
+            `${res.routines ? `, ${plural(res.routines, 'Routine', 'Routinen')} mit ${res.steps} Schritten` : ''}` +
+            `${res.adhkar ? `, ${res.adhkar} Adhkar` : ''})`,
         });
       }
     } catch (err) {

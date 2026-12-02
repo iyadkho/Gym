@@ -50,6 +50,24 @@ export function upgradeHabitV3(row: Row): Row {
   };
 }
 
+/** v3 → v4: Felder der 1%-Methode (leer) für Habits. */
+export function upgradeHabitV4(row: Row): Row {
+  return {
+    ...row,
+    identity: row.identity ?? null,
+    cue: row.cue ?? null,
+    timeOfDay: row.timeOfDay ?? null,
+    miniVersion: row.miniVersion ?? null,
+  };
+}
+
+/** v3 → v4: Einträge sind keine Mini-Versionen. */
+export function upgradeHabitLogV4(row: Row): Row {
+  return row.mini === undefined ? { ...row, mini: false } : row;
+}
+
+export const V4_TABLES = ['routines', 'routineSteps', 'routineLogs', 'journalTemplates', 'journalEntries', 'adhkar', 'adhkarCounts'] as const;
+
 /** Hebt alle Tabellen eines Backups mit älterer Schema-Version auf den aktuellen Stand. */
 export function upgradeBackupTables<T extends Record<string, Row[]>>(tables: T, fromVersion: number): T {
   let t: Record<string, Row[]> = tables;
@@ -63,5 +81,9 @@ export function upgradeBackupTables<T extends Record<string, Row[]>>(tables: T, 
     };
   }
   if (fromVersion < 3) t = { ...t, habits: (t.habits ?? []).map(upgradeHabitV3) };
+  if (fromVersion < 4) {
+    t = { ...t, habits: (t.habits ?? []).map(upgradeHabitV4), habitLogs: (t.habitLogs ?? []).map(upgradeHabitLogV4) };
+    for (const name of V4_TABLES) t[name] = t[name] ?? [];
+  }
   return t as T;
 }

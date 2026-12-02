@@ -3,19 +3,20 @@ import type { DateStr, Habit, HabitLog, ID } from '../domain/types';
 import { db, type VisionGymDB } from './db';
 import { newId, nowIso, stamp } from './util';
 
-export type HabitInput = Pick<Habit, 'name' | 'period' | 'targetCount' | 'unit' | 'measure' | 'inputType' | 'weekdays'>;
+export type HabitInput = Pick<Habit, 'name' | 'period' | 'targetCount' | 'unit' | 'measure' | 'inputType' | 'weekdays'> &
+  Partial<Pick<Habit, 'identity' | 'cue' | 'timeOfDay' | 'miniVersion'>>;
 
 export function createHabitRepo(database: VisionGymDB = db) {
   /** Höchstens ein Eintrag pro Habit und Tag: vorhandenen Eintrag aktualisieren, sonst neu anlegen. */
-  async function upsertLog(habitId: ID, date: DateStr, value: number | null, note: string): Promise<HabitLog> {
+  async function upsertLog(habitId: ID, date: DateStr, value: number | null, note: string, mini = false): Promise<HabitLog> {
     return database.transaction('rw', database.habitLogs, async () => {
       const existing = (await database.habitLogs.where('habitId').equals(habitId).toArray()).find((l) => l.date === date);
       if (existing) {
-        const row = { ...existing, value, note, updatedAt: nowIso() };
+        const row = { ...existing, value, note, mini, updatedAt: nowIso() };
         await database.habitLogs.put(row);
         return row;
       }
-      const row: HabitLog = stamp({ id: newId(), habitId, date, value, note });
+      const row: HabitLog = stamp({ id: newId(), habitId, date, value, note, mini });
       await database.habitLogs.add(row);
       return row;
     });
@@ -30,7 +31,16 @@ export function createHabitRepo(database: VisionGymDB = db) {
       return database.habits.get(id);
     },
     async create(input: HabitInput): Promise<Habit> {
-      const row: Habit = stamp({ id: newId(), source: 'manual' as const, active: true, ...input });
+      const row: Habit = stamp({
+        id: newId(),
+        source: 'manual' as const,
+        active: true,
+        identity: null,
+        cue: null,
+        timeOfDay: null,
+        miniVersion: null,
+        ...input,
+      });
       await database.habits.add(row);
       return row;
     },
@@ -52,6 +62,10 @@ export function createHabitRepo(database: VisionGymDB = db) {
     /** Heute erledigt (Datum in Europe/Zurich). */
     async logToday(habitId: ID, value: number | null = null, note = '', at = new Date()): Promise<HabitLog> {
       return upsertLog(habitId, toZurichDate(at), value, note);
+    },
+    /** Nur die Mini-Version erledigt (Zwei-Minuten-Regel). */
+    async logMiniToday(habitId: ID, at = new Date()): Promise<HabitLog> {
+      return upsertLog(habitId, toZurichDate(at), null, '', true);
     },
     /** Für einen vergangenen Tag nachtragen (oder dessen Eintrag ersetzen). */
     async logOn(habitId: ID, date: DateStr, value: number | null = null, note = ''): Promise<HabitLog> {

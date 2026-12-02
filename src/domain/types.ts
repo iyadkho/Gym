@@ -87,7 +87,18 @@ export interface Habit extends Timestamps {
   inputType: HabitInputType;
   /** Freigegebene Abweichung (Schema v3): Ziel und Bilanz zählen Einträge oder summieren Werte. */
   measure: HabitMeasure;
+  // --- 1%-Methode (Schema v4) ---
+  /** Identität: 'Ich bin jemand, der …' – jeder Eintrag ist eine Stimme dafür. */
+  identity: string | null;
+  /** Auslöser: wann, wo oder nach welcher Gewohnheit. */
+  cue: string | null;
+  /** Tageszeit für die Reihenfolge auf 'Heute'. */
+  timeOfDay: TimeOfDay | null;
+  /** Zwei-Minuten-Version für schwache Tage. */
+  miniVersion: string | null;
 }
+
+export type TimeOfDay = 'morning' | 'day' | 'evening';
 
 export interface HabitLog extends Timestamps {
   id: ID;
@@ -95,6 +106,8 @@ export interface HabitLog extends Timestamps {
   date: DateStr;
   value: number | null;
   note: string;
+  /** Schema v4: nur die Mini-Version erledigt – zählt als Stimme und gegen 'zweimal aussetzen', nicht für Quote und Bilanz. */
+  mini: boolean;
 }
 
 export interface GoalMilestone {
@@ -134,4 +147,109 @@ export interface BodyWeight extends Timestamps {
 export interface Setting extends Timestamps {
   key: string;
   value: unknown;
+}
+
+// ---------------------------------------------------------------------------
+// Routinen, Journal, Adhkar (Schema v4)
+// ---------------------------------------------------------------------------
+
+/** Einführungsstufe: ab Woche `fromWeek` (1 = erste Woche ab Startdatum) gilt dieses Zeitfenster. */
+export interface RoutineStage {
+  fromWeek: number;
+  start: string; // 'HH:MM'
+  end: string; // 'HH:MM'
+}
+
+export interface Routine extends Timestamps {
+  id: ID;
+  name: string;
+  timeOfDay: Exclude<TimeOfDay, 'day'>;
+  order: number;
+  /** Ziel für den Wochenschnitt des Scores, in Prozent (z. B. 80). */
+  targetPct: number;
+  /** Beginn der Einführung (Woche 1). */
+  startDate: DateStr;
+  stages: RoutineStage[];
+  active: boolean;
+}
+
+/** Verknüpfung eines Schritts mit einer anderen Seite der App. */
+export type RoutineLink = 'adhkar-morgen' | 'adhkar-schlaf' | 'code' | 'journal-morning' | 'journal-evening';
+
+export interface RoutineStep extends Timestamps {
+  id: ID;
+  routineId: ID;
+  phase: string;
+  label: string;
+  details: string | null;
+  order: number;
+  active: boolean;
+  link: RoutineLink | null;
+  /** Gilt automatisch als erledigt, wenn dieser Habit am Tag eingetragen ist (z. B. Lesen). */
+  habitId: ID | null;
+}
+
+export interface RoutineLog extends Timestamps {
+  id: ID;
+  routineId: ID;
+  date: DateStr;
+  doneStepIds: ID[];
+  /** Tatsächliche Aufstehzeit 'HH:MM' (optional, Morgenroutine). */
+  wakeTime: string | null;
+}
+
+export interface JournalQuestion {
+  id: string;
+  text: string;
+}
+
+export interface JournalTemplate extends Timestamps {
+  id: 'morning' | 'evening';
+  title: string;
+  subtitle: string;
+  questions: JournalQuestion[];
+}
+
+export interface JournalGoal {
+  text: string;
+  done: boolean | null;
+}
+
+export interface JournalEntry extends Timestamps {
+  id: ID;
+  date: DateStr;
+  kind: 'morning' | 'evening';
+  answers: Record<string, string>;
+  /** Morgen: drei Tagesziele; abends abgehakt. */
+  goals: JournalGoal[];
+  /** Morgen: Daily Courage Challenge; abends abgehakt. */
+  courage: JournalGoal | null;
+  /** Abend: Daily Performance Score, je 1–10 (optional). */
+  scores: Record<string, number>;
+}
+
+export interface Dhikr extends Timestamps {
+  id: ID;
+  collection: 'morgen' | 'schlaf';
+  order: number;
+  title: string;
+  transliteration: string;
+  translation: string | null;
+  repeat: number;
+  link: string | null;
+}
+
+export interface DhikrCount extends Timestamps {
+  id: ID;
+  date: DateStr;
+  dhikrId: ID;
+  count: number;
+}
+
+/** Inhalte, die in den Einstellungen (key/value) liegen. */
+export interface PersonalCode {
+  title: string;
+  subtitle: string;
+  principles: string[];
+  motto: string;
 }

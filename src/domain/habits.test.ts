@@ -190,3 +190,49 @@ describe('describeTarget', () => {
     expect(describeTarget({ ...FIN, unit: null }, f)).toBe('1× pro Monat');
   });
 });
+
+describe('1%-Methode', () => {
+  const DI_DO = { ...EN, weekdays: [2, 4] as Weekday[] };
+
+  it('Mini-Version zählt nicht für Quote und Bilanz', () => {
+    const logs = [{ ...log('en', '2027-01-12'), mini: true }, log('en', '2027-01-14')];
+    expect(amountInPeriod(EN, logs, [], TODAY)).toBe(1);
+  });
+
+  it('Stimmen: jeder Eintrag inkl. Mini; Krafttraining zählt Workouts', async () => {
+    const { identityVotes } = await import('./habits');
+    expect(identityVotes(EN, [...LOGS, { ...log('en', '2027-01-13'), mini: true }], [])).toBe(5);
+    expect(identityVotes(EN, LOGS, [], '2027-01-04')).toBe(3);
+    expect(identityVotes(GYM, [], WORKOUTS)).toBe(5);
+  });
+
+  it('nie zweimal: Dienstag verpasst → am Donnerstag Hinweis; mit Mini-Version am Dienstag kein Hinweis', async () => {
+    const { missedLastTime } = await import('./habits');
+    expect(missedLastTime(DI_DO, [], [], TODAY)).toBe(true);
+    expect(missedLastTime(DI_DO, [{ ...log('en', '2027-01-12'), mini: true }], [], TODAY)).toBe(false);
+    expect(missedLastTime(DI_DO, [log('en', '2027-01-12')], [], TODAY)).toBe(false);
+  });
+
+  it('nie zweimal: Ziel der Woche schon erreicht → Dienstag gilt nicht als verpasst', async () => {
+    const { missedLastTime } = await import('./habits');
+    const logs = [log('en', '2027-01-11'), log('en', '2027-01-13')]; // Mo + Mi = 2/2
+    expect(missedLastTime(DI_DO, logs, [], TODAY)).toBe(false);
+  });
+
+  it('nie zweimal: ohne Wochentage oder vor Beginn kein Hinweis', async () => {
+    const { missedLastTime } = await import('./habits');
+    expect(missedLastTime(EN, [], [], TODAY)).toBe(false);
+    expect(missedLastTime({ ...DI_DO, createdAt: '2027-01-13T08:00:00Z' }, [], [], TODAY)).toBe(false);
+  });
+
+  it('Goldlöckchen: 4 Wochen 100 % → erhöhen; 3 Wochen < 50 % → senken; sonst nichts', async () => {
+    const { goldilocks } = await import('./habits');
+    const h = { ...EN, targetCount: 1, createdAt: '2026-12-01T08:00:00Z' };
+    const weekly = ['2026-12-15', '2026-12-22', '2026-12-29', '2027-01-05'].map((d) => log('en', d));
+    expect(goldilocks(h, weekly, [], TODAY)).toBe('raise');
+    // Wochen 4.1., 28.12., 21.12. je 100 %, Woche 14.12. 0 % → weder erhöhen noch senken
+    expect(goldilocks(h, weekly.slice(1), [], TODAY)).toBeNull();
+    expect(goldilocks(h, [], [], TODAY)).toBe('lower');
+    expect(goldilocks({ ...h, createdAt: '2027-01-01T08:00:00Z' }, [], [], TODAY)).toBe(null); // erst 2 abgeschlossene Wochen
+  });
+});
